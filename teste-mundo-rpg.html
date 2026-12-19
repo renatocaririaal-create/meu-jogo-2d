@@ -91,23 +91,26 @@ class Mundo extends Phaser.Scene {
     const w = COLS * T, h = ROWS * T, r = rng(42), CX = w / 2, CY = h / 2;
     this.spawn = { x: CX, y: CY + 124 };
     this.paredes = this.physics.add.staticGroup();
-    // Mobile terrain: one small repeating GPU texture, no per-frame terrain geometry.
-    const art=rng(782), N=256;
-    const tx=this.textures.createCanvas('campo_leve',N,N),g=tx.getContext();
-    g.fillStyle='#71954b';g.fillRect(0,0,N,N);
-    for(let i=0;i<1800;i++){
-      const x=art()*N,y=art()*N;
-      g.fillStyle=['#638440','#80a052','#58783a','#91aa5a'][Math.floor(art()*4)];
-      g.globalAlpha=.35;g.fillRect(x,y,1,2+art()*3);
+    // Textura de campo nova, desenhada do zero: o tile antigo continha uma cruz de caminhos embutida.
+    const campo = this.textures.createCanvas('campo_natural', 160, 160);
+    const cg = campo.getContext();
+    cg.fillStyle = '#668b45'; cg.fillRect(0, 0, 160, 160);
+    const tons = ['#55783b','#73964c','#86a653','#496d38','#9aaa5b','#5f8540'];
+    for (let i = 0; i < 1150; i++) {
+      cg.fillStyle = tons[Math.floor(r() * tons.length)];
+      const x = r() * 160, y = r() * 160, sz = 1 + Math.floor(r() * 3);
+      cg.globalAlpha = 0.22 + r() * 0.42; cg.fillRect(x, y, sz, sz);
     }
-    g.globalAlpha=1;tx.refresh();
-    this.add.tileSprite(0,0,w,h,'campo_leve').setOrigin(0).setDepth(-10);
-    // Bake decorative vegetation into one small sprite, reused throughout the world.
-    const tuft=this.textures.createCanvas('tufo_leve',32,32),p=tuft.getContext();
-    p.fillStyle='rgba(35,65,25,.25)';p.beginPath();p.ellipse(16,26,12,4,0,0,Math.PI*2);p.fill();
-    for(let j=0;j<12;j++){const x=7+art()*18,y=25,l=6+art()*14;p.fillStyle=['#426c30','#658d39','#a2b95b'][j%3];p.beginPath();p.moveTo(x-2,y);p.lineTo(x+2,y);p.lineTo(x+(art()-.5)*12,y-l);p.fill();}
-    tuft.refresh();
-    for(let i=0;i<240;i++){const x=i<35?CX+(art()-.5)*500:art()*w,y=i<35?CY+124+(art()-.5)*600:art()*h;if(Math.hypot(x-CX,y-CY-124)>40)this.add.image(x,y,'tufo_leve').setDepth(-8);}
+    cg.globalAlpha = 1; campo.refresh();
+    this.add.tileSprite(0, 0, w, h, 'campo_natural').setOrigin(0).setDepth(-10);
+    const manchas = this.add.graphics().setDepth(-9);
+    for (let i = 0; i < 360; i++) {
+      const x = r() * w, y = 180 + r() * (h - 300);
+      manchas.fillStyle(tons[Math.floor(r() * tons.length)], 0.07 + r() * 0.08);
+      manchas.fillEllipse(x, y, 45 + r() * 110, 22 + r() * 55);
+    }
+    // Sem estradas diagonais: caminhos serão adicionados como trilhas locais entre construções.
+
     // Recortes do tileset (x, y, largura, altura dentro de transparent-bg-tiles.png)
     const c = this.textures.get('cenario');
     c.add('bosque', 0, 72, 10, 70, 112);
