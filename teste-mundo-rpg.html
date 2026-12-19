@@ -91,43 +91,23 @@ class Mundo extends Phaser.Scene {
     const w = COLS * T, h = ROWS * T, r = rng(42), CX = w / 2, CY = h / 2;
     this.spawn = { x: CX, y: CY + 124 };
     this.paredes = this.physics.add.staticGroup();
-    // Continuous world terrain, rendered in chunks with shared world-space noise.
-    const art=rng(782), N=512;
-    const hash=(x,y)=>{let n=Math.imul(x,374761393)+Math.imul(y,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;};
-    const noise=(x,y,k)=>{x/=k;y/=k;const a=Math.floor(x),b=Math.floor(y);let u=x-a,v=y-b;u=u*u*(3-2*u);v=v*v*(3-2*v);return (hash(a,b)*(1-u)+hash(a+1,b)*u)*(1-v)+(hash(a,b+1)*(1-u)+hash(a+1,b+1)*u)*v;};
-    for(let yy=0;yy<h;yy+=N)for(let xx=0;xx<w;xx+=N){
-      const key='meadow_'+xx+'_'+yy, cw=Math.min(N,w-xx),ch=Math.min(N,h-yy);
-      const tx=this.textures.createCanvas(key,Math.ceil(cw/2),Math.ceil(ch/2)),g=tx.getContext(),sw=Math.ceil(cw/2),sh=Math.ceil(ch/2),im=g.createImageData(sw,sh);
-      for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
-        const X=x*2+xx,Y=y*2+yy,f=noise(X,Y,150)*.5+noise(X,Y,27)*.35+noise(X,Y,5)*.15,n=(hash(X,Y)-.5)*9,i=(y*sw+x)*4;
-        im.data[i]=57+f*67+n;im.data[i+1]=100+f*79+n;im.data[i+2]=32+f*35+n;im.data[i+3]=255;
-      }
-      g.putImageData(im,0,0);
-      for(let i=0;i<sw*sh/35;i++){
-        const x=art()*sw,y=art()*sh,l=1+art()*2;
-        g.strokeStyle=['#426c29','#739d39','#a2bb55','#527f30'][Math.floor(art()*4)];g.globalAlpha=.35+art()*.35;g.lineWidth=1;
-        g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x-1,y-l*.6,x+(art()-.5)*4,y-l);g.stroke();
-      }
-      g.globalAlpha=1;tx.refresh();this.add.image(xx,yy,key).setOrigin(0).setDisplaySize(cw,ch).setDepth(-10);
+    // Mobile terrain: one small repeating GPU texture, no per-frame terrain geometry.
+    const art=rng(782), N=256;
+    const tx=this.textures.createCanvas('campo_leve',N,N),g=tx.getContext();
+    g.fillStyle='#71954b';g.fillRect(0,0,N,N);
+    for(let i=0;i<1800;i++){
+      const x=art()*N,y=art()*N;
+      g.fillStyle=['#638440','#80a052','#58783a','#91aa5a'][Math.floor(art()*4)];
+      g.globalAlpha=.35;g.fillRect(x,y,1,2+art()*3);
     }
-    const decor=this.add.graphics().setDepth(-8);
-    for(let i=0;i<700;i++){
-      const x=i<110?CX+(art()-.5)*550:art()*w,y=i<110?CY+124+(art()-.5)*700:art()*h;
-      if(Math.hypot(x-CX,y-CY-124)<35)continue;
-      const z=.7+art()*.8;
-      decor.fillStyle(0x284c24,.27);decor.fillEllipse(x,y,22*z,8*z);
-      for(let j=0;j<9;j++){
-        const dx=(art()-.5)*18*z,len=(5+art()*13)*z;
-        decor.fillStyle([0x315e28,0x54852e,0x83aa42,0xa5bd55][j%4],1);
-        decor.fillTriangle(x+dx-2,y,x+dx+2,y,x+dx+(art()-.5)*13,y-len);
-      }
-      if(i%5===0)for(let j=0;j<4;j++){
-        const fx=x+(art()-.5)*18,fy=y-5-art()*9;
-        decor.fillStyle(i%10===0?0xfff1ce:0xf0c548,1);
-        for(let k=0;k<5;k++)decor.fillCircle(fx+Math.cos(k*1.256)*2,fy+Math.sin(k*1.256)*2,1.6);
-        decor.fillStyle(0xa87528,1);decor.fillCircle(fx,fy,1.4);
-      }
-    }
+    g.globalAlpha=1;tx.refresh();
+    this.add.tileSprite(0,0,w,h,'campo_leve').setOrigin(0).setDepth(-10);
+    // Bake decorative vegetation into one small sprite, reused throughout the world.
+    const tuft=this.textures.createCanvas('tufo_leve',32,32),p=tuft.getContext();
+    p.fillStyle='rgba(35,65,25,.25)';p.beginPath();p.ellipse(16,26,12,4,0,0,Math.PI*2);p.fill();
+    for(let j=0;j<12;j++){const x=7+art()*18,y=25,l=6+art()*14;p.fillStyle=['#426c30','#658d39','#a2b95b'][j%3];p.beginPath();p.moveTo(x-2,y);p.lineTo(x+2,y);p.lineTo(x+(art()-.5)*12,y-l);p.fill();}
+    tuft.refresh();
+    for(let i=0;i<240;i++){const x=i<35?CX+(art()-.5)*500:art()*w,y=i<35?CY+124+(art()-.5)*600:art()*h;if(Math.hypot(x-CX,y-CY-124)>40)this.add.image(x,y,'tufo_leve').setDepth(-8);}
     // Recortes do tileset (x, y, largura, altura dentro de transparent-bg-tiles.png)
     const c = this.textures.get('cenario');
     c.add('bosque', 0, 72, 10, 70, 112);
