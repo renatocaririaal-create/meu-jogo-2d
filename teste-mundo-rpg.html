@@ -97,21 +97,21 @@ class Mundo extends Phaser.Scene {
     const noise=(x,y,k)=>{x/=k;y/=k;const a=Math.floor(x),b=Math.floor(y);let u=x-a,v=y-b;u=u*u*(3-2*u);v=v*v*(3-2*v);return (hash(a,b)*(1-u)+hash(a+1,b)*u)*(1-v)+(hash(a,b+1)*(1-u)+hash(a+1,b+1)*u)*v;};
     for(let yy=0;yy<h;yy+=N)for(let xx=0;xx<w;xx+=N){
       const key='meadow_'+xx+'_'+yy, cw=Math.min(N,w-xx),ch=Math.min(N,h-yy);
-      const tx=this.textures.createCanvas(key,cw,ch),g=tx.getContext(),im=g.createImageData(cw,ch);
-      for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){
-        const X=x+xx,Y=y+yy,f=noise(X,Y,150)*.5+noise(X,Y,27)*.35+noise(X,Y,5)*.15,n=(hash(X,Y)-.5)*9,i=(y*cw+x)*4;
+      const tx=this.textures.createCanvas(key,Math.ceil(cw/2),Math.ceil(ch/2)),g=tx.getContext(),sw=Math.ceil(cw/2),sh=Math.ceil(ch/2),im=g.createImageData(sw,sh);
+      for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+        const X=x*2+xx,Y=y*2+yy,f=noise(X,Y,150)*.5+noise(X,Y,27)*.35+noise(X,Y,5)*.15,n=(hash(X,Y)-.5)*9,i=(y*sw+x)*4;
         im.data[i]=57+f*67+n;im.data[i+1]=100+f*79+n;im.data[i+2]=32+f*35+n;im.data[i+3]=255;
       }
       g.putImageData(im,0,0);
-      for(let i=0;i<cw*ch/19;i++){
-        const x=art()*cw,y=art()*ch,l=2+art()*5;
+      for(let i=0;i<sw*sh/35;i++){
+        const x=art()*sw,y=art()*sh,l=1+art()*2;
         g.strokeStyle=['#426c29','#739d39','#a2bb55','#527f30'][Math.floor(art()*4)];g.globalAlpha=.35+art()*.35;g.lineWidth=1;
         g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x-1,y-l*.6,x+(art()-.5)*4,y-l);g.stroke();
       }
-      g.globalAlpha=1;tx.refresh();this.add.image(xx,yy,key).setOrigin(0).setDepth(-10);
+      g.globalAlpha=1;tx.refresh();this.add.image(xx,yy,key).setOrigin(0).setDisplaySize(cw,ch).setDepth(-10);
     }
     const decor=this.add.graphics().setDepth(-8);
-    for(let i=0;i<2300;i++){
+    for(let i=0;i<700;i++){
       const x=i<110?CX+(art()-.5)*550:art()*w,y=i<110?CY+124+(art()-.5)*700:art()*h;
       if(Math.hypot(x-CX,y-CY-124)<35)continue;
       const z=.7+art()*.8;
