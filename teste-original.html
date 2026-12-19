@@ -124,7 +124,12 @@ class Mundo extends Phaser.Scene {
     const w = COLS * T, h = ROWS * T, r = rng(42), CX = w / 2, CY = h / 2;
     this.spawn = { x: CX, y: CY + 124 };
     this.paredes = this.physics.add.staticGroup();
-    this.add.tileSprite(0, 0, w, h, 'grama').setOrigin(0).setTileScale(2, 2).setDepth(-10);
+    // Small hand-painted tile: uniform edges, muted meadow colors, no full-map textures.
+    const tr=rng(211), tile=this.textures.createCanvas('elden_meadow',128,128),tg=tile.getContext();
+    tg.fillStyle='#64854a';tg.fillRect(0,0,128,128);
+    for(let i=0;i<480;i++){const x=Math.floor(tr()*128),y=Math.floor(tr()*128);tg.fillStyle=['#5d7e45','#6d8d50','#759453','#577742'][Math.floor(tr()*4)];tg.fillRect(x,y,1,1+Math.floor(tr()*3));}
+    for(let i=0;i<35;i++){const x=3+Math.floor(tr()*122),y=5+Math.floor(tr()*120);tg.fillStyle='#527440';tg.fillRect(x-1,y-2,1,2);tg.fillRect(x+1,y-3,1,3);tg.fillStyle='#839d5a';tg.fillRect(x,y-1,1,1);}
+    tile.refresh();this.add.tileSprite(0,0,w,h,'elden_meadow').setOrigin(0).setDepth(-10);
 
     // Recortes do tileset (x, y, largura, altura dentro de transparent-bg-tiles.png)
     const c = this.textures.get('cenario');
@@ -134,24 +139,16 @@ class Mundo extends Phaser.Scene {
     c.add('casa', 0, 286, 8, 52, 120);
     c.add('bau', 0, 128, 126, 32, 20);
 
-    // Cruzamento de areia (recortado e sem o pedaço de muro no canto)
-    const cv = this.textures.createCanvas('cruz', 114, 84), cx = cv.getContext();
-    cx.drawImage(c.getSourceImage(), 222, 126, 114, 84, 0, 0, 114, 84);
-    cx.clearRect(60, 0, 54, 22); cv.refresh();
-
     const obj = (frame, px, py, flip = false) =>
       this.add.image(px, py, 'cenario', frame).setScale(2).setOrigin(0.5, 1).setDepth(py).setFlipX(flip);
 
     // Vilas: a cidade grande no centro e 4 vilarejos nos cantos [x, y, raio livre]
     const vilas = [[CX, CY, 460], [CX - 1000, CY - 700, 300], [CX + 1000, CY - 700, 300], [CX - 1000, CY + 700, 300], [CX + 1000, CY + 700, 300]];
     for (const [vx, vy, raio] of vilas) {
-      if(raio!==460)this.add.image(vx, vy, 'cruz').setScale(2).setOrigin(0.35, 0.5).setDepth(-5);
+
       if (raio === 460) {                       // cidade central
-        obj('pousada', vx, vy - 106); this.bloco(vx, vy - 158, 196, 104);
-        obj('casa', vx + 332, vy - 16); this.bloco(vx + 332, vy - 70, 92, 108);
-        obj('casa', vx - 328, vy - 16, true); this.bloco(vx - 328, vy - 70, 92, 108);
-        obj('bau', vx + 112, vy + 44); this.bloco(vx + 112, vy + 36, 56, 20);
-        obj('bau', vx - 108, vy - 56); this.bloco(vx - 108, vy - 64, 56, 20);
+        // The central village is compact, with purpose-built medieval sprites.
+        this.arteElden(vx,vy);
       } else {                                  // vilarejos
         obj('casa', vx + 120, vy - 20); this.bloco(vx + 120, vy - 74, 92, 108);
         obj('casa', vx - 120, vy - 20, true); this.bloco(vx - 120, vy - 74, 92, 108);
@@ -194,17 +191,6 @@ class Mundo extends Phaser.Scene {
       const [f, tw] = comuns[Math.floor(r() * comuns.length)];
       arv(f, x, y, tw);
     }
-    // Trilhas locais da vila, sem textura extra nem desenho por quadro.
-    const caminho=this.add.graphics().setDepth(-6);
-    const pontos=[[CX,CY-106],[CX-12,CY+5],[CX,CY+124],[CX-18,CY+215],[CX-45,CY+365]];
-    const lateral=[[CX,CY+124],[CX+65,CY+156],[CX+170,CY+188],[CX+245,CY+275]];
-    for(const rota of [pontos,lateral]){
-      for(const [cor,larg] of [[0x77653f,40],[0xc3aa70,33],[0xcbb780,22]]){
-        caminho.lineStyle(larg,cor,1);caminho.beginPath();caminho.moveTo(...rota[0]);for(const q of rota.slice(1))caminho.lineTo(...q);caminho.strokePath();
-        caminho.fillStyle(cor,1);for(const q of rota)caminho.fillCircle(q[0],q[1],larg/2);
-      }
-    }
-    const pedras=rng(377);caminho.fillStyle(0x8a7956,.45);for(let i=0;i<42;i++){const y=CY-100+pedras()*455;const x=CX+(pedras()-.5)*19- Math.max(0,y-CY-170)*.18;caminho.fillCircle(x,y,1+pedras());}
     // Três encontros próximos da vila; preserva o número total de monstros.
     this.pontos.splice(0,3,[CX-66,CY+258],[CX+16,CY+303],[CX-86,CY+365]);
     // Ruínas: marco visual pequeno, com entrada livre.
@@ -220,6 +206,83 @@ class Mundo extends Phaser.Scene {
     ru.fillStyle(0x667267,1).fillRect(CX+194,CY+187,102,4);
     this.add.text(CX+245,CY+180,'Ruínas do Primeiro Selo',{fontFamily:'monospace',fontSize:'10px',color:'#f1dfb1',stroke:'#17201b',strokeThickness:3}).setOrigin(.5,1).setDepth(15000);
     this.physics.world.setBounds(0, 0, w, h);
+  }
+
+  arteElden(cx,cy) {
+    const r=rng(187);
+    // One transparent, baked decorative ground layer (384x384); no frame-by-frame painting.
+    const tex=this.textures.createCanvas('elden_praca',384,384),g=tex.getContext();
+    const X=x=>192+x/2,Y=y=>140+y/2;
+    const route=(points,width,color)=>{
+      g.strokeStyle=color;g.lineWidth=width;g.lineJoin='round';g.lineCap='round';
+      g.beginPath();g.moveTo(X(points[0][0]),Y(points[0][1]));
+      for(let i=1;i<points.length-1;i++){const p=points[i],q=points[i+1];g.quadraticCurveTo(X(p[0]),Y(p[1]),X((p[0]+q[0])/2),Y((p[1]+q[1])/2));}
+      const z=points[points.length-1];g.lineTo(X(z[0]),Y(z[1]));g.stroke();
+    };
+    const routes=[[[0,-55],[-4,20],[0,95],[0,125],[-18,215],[-45,365]],[[0,112],[68,132],[146,170],[245,276]],[[-145,24],[-145,65],[-86,85],[0,99]],[[145,24],[145,64],[85,83],[0,99]]];
+    for(const p of routes){route(p,25,'#746847');route(p,22,'#ad986a');route(p,17,'#c4ae7e');}
+    // Stone plaza, individual irregular pavers and warm mortar.
+    g.fillStyle='#746f5c';g.beginPath();g.ellipse(X(0),Y(94),50,29,0,0,Math.PI*2);g.fill();
+    g.fillStyle='#a39c85';g.beginPath();g.ellipse(X(0),Y(94),47,27,0,0,Math.PI*2);g.fill();
+    g.save();g.beginPath();g.ellipse(X(0),Y(94),46,26,0,0,Math.PI*2);g.clip();
+    for(let y=Y(94)-27;y<Y(94)+28;y+=7)for(let x=X(0)-51;x<X(0)+52;x+=12){
+      const xx=Math.floor(x+((Math.floor(y/7)%2)*6));g.fillStyle=['#b7b19a','#aaa58e','#bfb9a1','#999884'][Math.floor(r()*4)];g.fillRect(xx,y,11,6);g.fillStyle='#d1c8ae';g.fillRect(xx,y,10,1);
+    }
+    g.restore();
+    const bed=(x,y,w,h)=>{
+      x=X(x);y=Y(y);w/=2;h/=2;
+      g.fillStyle='#4b653c';g.fillRect(x-2,y-2,w+4,h+4);g.fillStyle='#82684a';g.fillRect(x,y,w,h);
+      for(let yy=y+4;yy<y+h;yy+=6)for(let xx=x+3;xx<x+w;xx+=6){
+        g.fillStyle='#3c6736';g.fillRect(xx-1,yy,3,3);g.fillStyle=['#e4b85c','#e8ddd0','#c97783'][Math.floor(r()*3)];g.fillRect(xx,yy-1,2,2);
+      }
+      g.strokeStyle='#ad9971';g.lineWidth=1;g.strokeRect(x-1,y-1,w+2,h+2);
+    };
+    bed(-126,93,38,40);bed(88,91,38,40);bed(-168,150,70,48);bed(96,157,48,39);
+    // Decorative grass clusters and stepping stones: painted once into the local layer.
+    for(let i=0;i<150;i++){const x=20+r()*344,y=35+r()*330;if(Math.abs(x-192)<55&&Math.abs(y-Y(94))<37)continue;
+      if(r()<.8){g.fillStyle='#496b3c';g.fillRect(x,y,1,3);g.fillRect(x+2,y-1,1,3);g.fillStyle='#8aa65c';g.fillRect(x+1,y,1,2);}
+      else{g.fillStyle='#e6d8a8';g.fillRect(x,y,2,2);}
+    }
+    tex.refresh();this.add.image(cx-384,cy-280,'elden_praca').setOrigin(0).setScale(2).setDepth(-7);
+    // Purpose-built, coherent 2D building art. Three tiny textures, reused.
+    const building=(key,roof,light,wall,inn=false)=>{
+      const w=inn?78:58,h=66,t=this.textures.createCanvas(key,w,h),p=t.getContext();
+      const box=(x,y,w,h,c)=>{p.fillStyle=c;p.fillRect(x,y,w,h);};
+      const poly=(pts,c)=>{p.fillStyle=c;p.beginPath();p.moveTo(...pts[0]);for(const q of pts.slice(1))p.lineTo(...q);p.closePath();p.fill();};
+      p.fillStyle='#21302555';p.beginPath();p.ellipse(w/2,60,w/2-1,5,0,0,Math.PI*2);p.fill();
+      box(7,27,w-14,34,'#423b31');box(9,28,w-18,31,wall);
+      box(9,51,w-18,8,'#807d68');
+      for(let y=52;y<59;y+=3)for(let x=10;x<w-9;x+=7){box(x+(y%2)*3,y,5,2,'#a29d85');}
+      for(const x of [10,w-13])box(x,28,3,23,'#654a34');
+      box(9,38,w-18,2,'#826243');
+      poly([[2,29],[w/2,3],[w-2,29],[w-5,36],[5,36]],'#342e29');
+      poly([[5,28],[w/2,6],[w-5,28],[w-7,33],[7,33]],roof);
+      for(let y=13;y<33;y+=4){const half=(y-6)*(w/2-4)/23;const l=Math.ceil(w/2-half),rr=Math.floor(w/2+half);box(l,y,rr-l,1,light);for(let x=l+4;x<rr-2;x+=7)box(x,y,1,3,'#00000025');}
+      poly([[5,28],[w/2,6],[w/2,9],[8,29]],light);
+      box(w-18,9,7,12,'#6a6254');box(w-19,8,9,3,'#aaa18a');
+      const window=x=>{box(x,39,10,11,'#58432f');box(x+2,41,6,7,'#e1c184');box(x+4,41,1,7,'#765a3c');box(x+2,44,6,1,'#765a3c');box(x-1,50,12,2,'#baa17a');};
+      window(14);window(w-24);
+      box(w/2-6,44,12,16,'#574333');box(w/2-4,45,8,14,'#966a43');box(w/2+2,52,1,1,'#ebc76d');box(w/2-7,59,14,2,'#c0ad85');
+      if(inn){box(w/2-11,36,22,7,'#79542d');box(w/2-10,37,20,5,'#d4ad68');p.font='bold 5px monospace';p.textAlign='center';p.fillStyle='#533d29';p.fillText('ELDEN',w/2,42);}
+      t.refresh();
+    };
+    building('elden_inn','#97584a','#c48366','#d6bf92',true);
+    building('elden_home','#586f83','#8da5b0','#d5c19e');
+    building('elden_heal','#74814c','#a0af71','#d8c8a2');
+    const house=(key,x,y,w)=>{this.add.image(cx+x,cy+y,key).setOrigin(.5,1).setScale(2).setDepth(cy+y);this.bloco(cx+x,cy+y-20,w,34);};
+    house('elden_inn',0,-48,118);
+    house('elden_home',-145,24,86);
+    house('elden_heal',145,24,86);
+    house('elden_home',-250,-65,86);
+    // A small stone well and wooden sign near the square.
+    const prop=this.textures.createCanvas('elden_well',30,28),z=prop.getContext();
+    z.fillStyle='#27372f55';z.beginPath();z.ellipse(15,25,14,3,0,0,Math.PI*2);z.fill();
+    z.fillStyle='#585d56';z.fillRect(3,11,24,12);z.fillStyle='#92988a';z.fillRect(4,10,22,10);z.fillStyle='#b3b5a3';z.fillRect(4,10,22,3);
+    z.fillStyle='#384c49';z.fillRect(8,12,14,5);z.fillStyle='#6aabae';z.fillRect(10,13,10,3);z.fillStyle='#6e7064';z.fillRect(5,18,20,2);
+    z.fillStyle='#775332';z.fillRect(5,2,2,15);z.fillRect(23,2,2,15);z.fillStyle='#aa7545';z.fillRect(3,1,24,4);z.fillStyle='#d1a16a';z.fillRect(3,1,24,1);prop.refresh();
+    this.add.image(cx,cy+46,'elden_well').setScale(2).setOrigin(.5,1).setDepth(cy+46);this.bloco(cx,cy+36,44,17);
+    const names=[[-145,25,'Casa'],[145,25,'Curandeira'],[0,-46,'Pousada']];
+    for(const [x,y,name] of names)this.add.text(cx+x,cy+y+5,name,{fontFamily:'monospace',fontSize:'9px',color:'#f8e7c0',stroke:'#222d24',strokeThickness:3}).setOrigin(.5,0).setDepth(15000);
   }
 
   // ---------- Jogador ----------
