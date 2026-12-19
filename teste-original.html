@@ -28,10 +28,18 @@
 #baglist svg{width:70%;height:70%}#baglist .count{position:absolute;right:4px;bottom:2px;font:bold 12px monospace;color:#fff;text-shadow:1px 1px #000,-1px -1px #000}#baglist .eq{position:absolute;left:3px;top:2px;color:#8cffac;font-weight:bold}
 #bagdetail{margin-top:12px;padding:10px;background:#101919;border:1px solid #706347;border-radius:7px;min-height:76px}
 #bagdetail .itemhead{display:flex;align-items:center;gap:10px}#bagdetail .itemhead svg{width:48px;height:48px;flex:none}#bagdetail strong{font-size:16px}#bagdetail small{display:block;margin-top:3px;color:#c5c8bd}#bagdetail p{margin:8px 0;color:#d6d5c7;font-size:13px}#bagdetail button{width:100%;padding:10px;background:linear-gradient(#6d5830,#3b3020);border:1px solid #b99550;border-radius:5px;font-weight:bold;color:#ffe9ac}#bag .sectionlabel{font-size:10px;letter-spacing:1.5px;color:#c6b37f;margin:8px 0 5px;text-transform:uppercase}
+#quest[hidden],#interact[hidden],#dialog[hidden]{display:none}
+#quest{position:fixed;z-index:9;left:12px;top:12px;max-width:min(72vw,310px);box-sizing:border-box;background:#121b1bea;border:1px solid #b99550;border-radius:8px;padding:8px 10px;color:#f4ebd5;font:12px system-ui;pointer-events:none}
+#quest strong{display:block;color:#e9c878;font: bold 13px Georgia,serif;margin-bottom:4px}#quest small{display:block;color:#bac8bc;margin-top:4px}
+@media(orientation:landscape){#quest{top:24%;max-width:26vw;font-size:11px}}
+#interact{position:fixed;z-index:11;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:12px 16px;background:#26382c;border:2px solid #b99550;border-radius:9px;color:#fff0be;font:bold 14px system-ui;touch-action:manipulation;max-width:60vw}
+#dialog{position:fixed;inset:0;z-index:21;display:grid;place-items:center;background:#090f13c9;font:14px system-ui;color:#eee6d3;touch-action:pan-y}
+#dialog article{box-sizing:border-box;width:min(92vw,480px);max-height:88vh;overflow:auto;padding:18px;background:linear-gradient(145deg,#293a35,#151e1e);border:2px solid #b99550;border-radius:12px;box-shadow:0 8px 30px #0008;touch-action:pan-y}
+#dialog h2{font: bold 22px Georgia,serif;color:#f6de9b;margin:0 0 8px}#dialog p{line-height:1.5;white-space:pre-line}#dialog small{color:#c4b487;letter-spacing:1px}#dialog button{display:block;width:100%;margin-top:9px;padding:11px;background:#443b27;border:1px solid #b99550;border-radius:6px;color:#fff0be;font:bold 14px system-ui;touch-action:manipulation}
 </style>
 </head>
 <body>
-<div id="jogo"></div><button id="bagbtn" hidden aria-label="Abrir mochila"></button><section id="bag" hidden aria-label="Inventário"><article><header class="baghead"><span id="bagicon"></span><div style="flex:1"><h2>Inventário</h2><div class="sub">ERYNDOR</div></div><button id="bagclose" aria-label="Fechar">×</button></header><div id="bagstats"></div><div class="sectionlabel">Equipamentos</div><div id="bagequip"></div><div class="sectionlabel">Mochila · <span id="bagcount">0</span></div><div id="baglist"></div><div id="bagdetail"></div></article></section>
+<div id="jogo"></div><aside id="quest" hidden><strong id="questtitle"></strong><span id="questgoal"></span><small id="questnav"></small></aside><button id="interact" hidden type="button"></button><section id="dialog" hidden aria-label="Diálogo"><article><small id="dialogchapter"></small><h2 id="dialogname"></h2><p id="dialogtext"></p><div id="dialogactions"></div></article></section><button id="bagbtn" hidden aria-label="Abrir mochila"></button><section id="bag" hidden aria-label="Inventário"><article><header class="baghead"><span id="bagicon"></span><div style="flex:1"><h2>Inventário</h2><div class="sub">ERYNDOR</div></div><button id="bagclose" aria-label="Fechar">×</button></header><div id="bagstats"></div><div class="sectionlabel">Equipamentos</div><div id="bagequip"></div><div class="sectionlabel">Mochila · <span id="bagcount">0</span></div><div id="baglist"></div><div id="bagdetail"></div></article></section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.1/phaser.min.js"></script>
 <script>
 // Arte: "Town RPG Pack" por Luis Zuno (@ansimuz), licença CC0.
@@ -79,7 +87,9 @@ class Mundo extends Phaser.Scene {
     this.inventario = {}; this.equipados = {arma:null,armadura:null,anel:null}; this.habilidades={}; this.fazerInventario();
     this.fazerHud();
     this.fazerControles();
+    this.fazerHistoria();
     this.pronto3 = true;
+    this.introducao();
     this.cameras.main.setBounds(0, 0, COLS * T, ROWS * T).startFollow(this.p, true, 0.12, 0.12);
   }
 
@@ -135,7 +145,7 @@ class Mundo extends Phaser.Scene {
     // Vilas: a cidade grande no centro e 4 vilarejos nos cantos [x, y, raio livre]
     const vilas = [[CX, CY, 460], [CX - 1000, CY - 700, 300], [CX + 1000, CY - 700, 300], [CX - 1000, CY + 700, 300], [CX + 1000, CY + 700, 300]];
     for (const [vx, vy, raio] of vilas) {
-      this.add.image(vx, vy, 'cruz').setScale(2).setOrigin(0.35, 0.5).setDepth(-5);
+      if(raio!==460)this.add.image(vx, vy, 'cruz').setScale(2).setOrigin(0.35, 0.5).setDepth(-5);
       if (raio === 460) {                       // cidade central
         obj('pousada', vx, vy - 106); this.bloco(vx, vy - 158, 196, 104);
         obj('casa', vx + 332, vy - 16); this.bloco(vx + 332, vy - 70, 92, 108);
@@ -184,6 +194,31 @@ class Mundo extends Phaser.Scene {
       const [f, tw] = comuns[Math.floor(r() * comuns.length)];
       arv(f, x, y, tw);
     }
+    // Trilhas locais da vila, sem textura extra nem desenho por quadro.
+    const caminho=this.add.graphics().setDepth(-6);
+    const pontos=[[CX,CY-106],[CX-12,CY+5],[CX,CY+124],[CX-18,CY+215],[CX-45,CY+365]];
+    const lateral=[[CX,CY+124],[CX+65,CY+156],[CX+170,CY+188],[CX+245,CY+275]];
+    for(const rota of [pontos,lateral]){
+      for(const [cor,larg] of [[0x77653f,40],[0xc3aa70,33],[0xcbb780,22]]){
+        caminho.lineStyle(larg,cor,1);caminho.beginPath();caminho.moveTo(...rota[0]);for(const q of rota.slice(1))caminho.lineTo(...q);caminho.strokePath();
+        caminho.fillStyle(cor,1);for(const q of rota)caminho.fillCircle(q[0],q[1],larg/2);
+      }
+    }
+    const pedras=rng(377);caminho.fillStyle(0x8a7956,.45);for(let i=0;i<42;i++){const y=CY-100+pedras()*455;const x=CX+(pedras()-.5)*19- Math.max(0,y-CY-170)*.18;caminho.fillCircle(x,y,1+pedras());}
+    // Três encontros próximos da vila; preserva o número total de monstros.
+    this.pontos.splice(0,3,[CX-66,CY+258],[CX+16,CY+303],[CX-86,CY+365]);
+    // Ruínas: marco visual pequeno, com entrada livre.
+    const ru=this.add.graphics().setDepth(CY+251);
+    for(const x of [CX+202,CX+288]){
+      ru.fillStyle(0x303c36,1).fillRect(x-10,CY+198,20,54);
+      ru.fillStyle(0x858d7d,1).fillRect(x-8,CY+199,16,48);
+      ru.fillStyle(0xb3b7a2,1).fillRect(x-10,CY+197,20,6);
+      ru.fillStyle(0x566359,1).fillRect(x-8,CY+214,16,3).fillRect(x-8,CY+231,16,3);
+      this.bloco(x,CY+247,18,10);
+    }
+    ru.fillStyle(0x9b9e88,1).fillRect(CX+192,CY+191,106,8);
+    ru.fillStyle(0x667267,1).fillRect(CX+194,CY+187,102,4);
+    this.add.text(CX+245,CY+180,'Ruínas do Primeiro Selo',{fontFamily:'monospace',fontSize:'10px',color:'#f1dfb1',stroke:'#17201b',strokeThickness:3}).setOrigin(.5,1).setDepth(15000);
     this.physics.world.setBounds(0, 0, w, h);
   }
 
@@ -214,14 +249,16 @@ class Mundo extends Phaser.Scene {
     s.setCollideWorldBounds(true);
     this.physics.add.collider(s, this.paredes);
     const n = this.add.text(0, 0, 'Esqueleto', { fontFamily: 'monospace', fontSize: '9px', color: '#ffb0b0', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(15001);
-    this.mobs.push({ s, n, hp: 30, max: 30, home: { x, y }, vivo: true, wt: 0, cd: 0, vx: 0, vy: 0 });
+    const mob={ s, n, hp: 30, max: 30, home: { x, y }, vivo: true, wt: 0, cd: 0, vx: 0, vy: 0 }; this.mobs.push(mob); return mob;
   }
 
   matar(m) {
     if (!m.vivo) return;
     this.soltarDrop(m.s.x, m.s.y);
     m.vivo = false; m.s.setVisible(false); m.s.body.enable = false; m.n.setVisible(false);
-    this.ganharXp(15);
+    this.ganharXp(m.chefe ? 70 : 15);
+    this.progressoMissao(m);
+    if(m.chefe)return;
     this.time.delayedCall(6000, () => {
       m.hp = m.max; m.vivo = true;
       m.s.setPosition(m.home.x, m.home.y).setVisible(true); m.s.body.enable = true; m.n.setVisible(true);
@@ -344,6 +381,82 @@ class Mundo extends Phaser.Scene {
       if(item.tipo!=='material'){const btn=document.createElement('button');btn.textContent=item.tipo==='pocao'?'Usar poção':item.tipo==='livro'?'Aprender':this.equipados[item.tipo]===id?'Desequipar':'Equipar';btn.onclick=()=>this.renderInventario(this.usarItem(id));d.append(btn);}
     }else d.textContent='Derrote monstros para encontrar itens. Toque em um slot para ver os detalhes.';
     if(msg){const p=document.createElement('p');p.textContent=msg;d.append(p);}
+  }
+
+  // ---------- Capítulo I: A Vila de Elden ----------
+  fazerHistoria(){
+    const cx=this.spawn.x,cy=this.spawn.y-124;
+    this.missao={etapa:0,abatidos:0};
+    this.npcs=[];
+    const criar=(id,nome,x,y,tint)=>{
+      this.add.ellipse(x,y+13,19,7,0x000000,.28).setDepth(y+14);
+      this.add.image(x,y,'heroi',7).setScale(2).setTint(tint).setDepth(y+16);
+      this.add.text(x,y-25,nome,{fontFamily:'monospace',fontSize:'9px',color:'#f6e3ae',stroke:'#17201b',strokeThickness:3}).setOrigin(.5,1).setDepth(15001);
+      const marca=this.add.text(x,y-42,'!',{fontFamily:'monospace',fontSize:'16px',fontStyle:'bold',color:'#ffdc75',stroke:'#27201a',strokeThickness:3}).setOrigin(.5).setDepth(15002);
+      this.npcs.push({id,nome,x,y,marca});
+    };
+    criar('alden','Ancião Alden',cx-65,cy+97,0xc3d4ff);
+    criar('mira','Mira · Curandeira',cx+78,cy+110,0xf0b3cf);
+    this.bossLocal={x:cx+245,y:cy+276};
+    document.getElementById('quest').hidden=false;
+    document.getElementById('interact').onclick=()=>{const npc=this.npcPerto();if(npc&&!this.menuAberto)this.falarNPC(npc.id);};
+    this.atualizarMissao();
+  }
+  introducao(){
+    this.dialogo('Eryndor: O Despertar do Abismo','Capítulo I · A Vila de Elden','Há mil anos, sete reis selaram o Abismo. Agora, sinais estranhos aparecem nos arredores da vila de Elden.\n\nVocê é um aventureiro recém-chegado. O ancião Alden parece estar à sua espera.',[['Começar aventura',()=>{}]]);
+  }
+  dialogo(nome,capitulo,txt,acoes){
+    if(this.menuAberto)return;
+    this.menuAberto=true;this.vec={x:0,y:0};this.joyId=null;this.atkId=null;
+    this.base.setVisible(false);this.knob.setVisible(false);this.p.setVelocity(0,0);this.physics.world.pause();
+    const el=id=>document.getElementById(id);
+    el('dialogname').textContent=nome;el('dialogchapter').textContent=capitulo;el('dialogtext').textContent=txt;
+    el('dialogactions').replaceChildren();el('interact').hidden=true;el('dialog').hidden=false;
+    for(const [rotulo,acao] of acoes){const b=document.createElement('button');b.type='button';b.textContent=rotulo;b.onclick=()=>{el('dialog').hidden=true;this.menuAberto=false;this.physics.world.resume();acao();this.atualizarMissao();};el('dialogactions').append(b);}
+  }
+  npcPerto(){
+    let perto=null,dist=69;for(const n of this.npcs){const d=Math.hypot(n.x-this.p.x,n.y-this.p.y);if(d<dist){perto=n;dist=d;}}return perto;
+  }
+  falarNPC(id){
+    if(id==='mira'){
+      this.dialogo('Mira','Curandeira de Elden','Os viajantes trazem fragmentos de ossos encantados. Três fragmentos bastam para preparar uma poção de vida. Posso fazer uma para você.',[['Trocar 3 ossos por 1 poção',()=>{if((this.inventario.osso||0)>=3){this.inventario.osso-=3;this.inventario.pocao=(this.inventario.pocao||0)+1;this.flut(this.p.x,this.p.y-36,'Poção recebida!','#8cffac');}else this.flut(this.p.x,this.p.y-36,'Precisa de 3 ossos.','#f6df9a');}],['Voltar',()=>{}]]);return;
+    }
+    const m=this.missao;
+    if(m.etapa===0)this.dialogo('Ancião Alden','Missão I · Ecos da floresta','Finalmente chegou alguém disposto a ajudar. Esqueletos surgiram na trilha ao sul de Elden. Derrote três deles e volte aqui. Talvez encontremos a origem dessa energia.',[['Aceitar missão',()=>{m.etapa=1;m.abatidos=0;}],['Agora não',()=>{}]]);
+    else if(m.etapa===1)this.dialogo('Ancião Alden','Missão I · Ecos da floresta','Ainda precisamos proteger a trilha. Esqueletos derrotados: '+m.abatidos+'/3.',[['Continuar',()=>{}]]);
+    else if(m.etapa===2)this.dialogo('Ancião Alden','Missão II · O Primeiro Selo','Você voltou! As criaturas carregam a energia de um selo antigo. A leste, nas ruínas, um guardião despertou. Encontre-o e derrote-o. Leve esta poção para a viagem.',[['Aceitar e receber poção',()=>{m.etapa=3;this.inventario.pocao=(this.inventario.pocao||0)+1;this.ganharXp(25);this.criarGuardiao();}],['Depois',()=>{}]]);
+    else if(m.etapa===3)this.dialogo('Ancião Alden','Missão II · O Primeiro Selo','Siga a trilha a leste. O Guardião do Selo está nas ruínas.',[['Continuar',()=>{}]]);
+    else if(m.etapa===4)this.dialogo('Ancião Alden','Missão III · O despertar','O guardião foi vencido, mas o selo continua enfraquecendo. Algo respondeu ao seu poder. Você despertou o Sistema de Evolução Infinita. Aceite esta relíquia como prova de sua jornada. Os outros selos ainda aguardam.',[['Concluir capítulo · +100 XP e Anel espiritual',()=>{m.etapa=5;this.ganharXp(100);this.inventario.anel=(this.inventario.anel||0)+1;} ]]);
+    else this.dialogo('Ancião Alden','Capítulo I concluído','Elden está segura por enquanto. Continue evoluindo, experimentando os equipamentos e explorando a região. O próximo capítulo ainda será desenvolvido.',[['Continuar aventura',()=>{}]]);
+  }
+  criarGuardiao(){
+    if(this.guardiaoMissao)return;
+    const b=this.criarMob(this.bossLocal.x,this.bossLocal.y);b.chefe=true;b.hp=b.max=100;b.s.setScale(1.35).setTint(0xd1a1ff);b.n.setText('Guardião do Selo').setColor('#e3b4ff');this.guardiaoMissao=b;
+  }
+  progressoMissao(mob){
+    const m=this.missao;if(!m)return;
+    if(m.etapa===1&&!mob.chefe){
+      m.abatidos=Math.min(3,m.abatidos+1);
+      if(m.abatidos===3){m.etapa=2;this.flut(this.p.x,this.p.y-45,'Missão: volte a Alden!','#ffe08c');}
+    }else if(m.etapa===3&&mob.chefe){
+      m.etapa=4;this.flut(this.p.x,this.p.y-45,'Guardião derrotado!','#ffe08c');
+    }
+    this.atualizarMissao();
+  }
+  atualizarMissao(){
+    const m=this.missao;if(!m)return;
+    const el=id=>document.getElementById(id),alden=this.npcs[0];
+    let objetivo='',dest=null,titulo='Capítulo I · A Vila de Elden';
+    if(m.etapa===0){objetivo='Fale com o ancião Alden';dest=alden;}
+    else if(m.etapa===1){objetivo='Derrote esqueletos: '+m.abatidos+'/3';const vivos=this.mobs.filter(n=>n.vivo&&!n.chefe);let dist=Infinity;for(const n of vivos){const d=Math.hypot(n.s.x-this.p.x,n.s.y-this.p.y);if(d<dist){dist=d;dest=n.s;}}}
+    else if(m.etapa===2){objetivo='Volte ao ancião Alden';dest=alden;}
+    else if(m.etapa===3){objetivo='Derrote o Guardião do Selo';dest=this.guardiaoMissao?.s||this.bossLocal;}
+    else if(m.etapa===4){objetivo='Retorne a Alden para receber a recompensa';dest=alden;}
+    else{titulo='Capítulo I concluído';objetivo='Explore Elden e evolua seus equipamentos';}
+    el('questtitle').textContent=titulo;el('questgoal').textContent=objetivo;
+    if(dest){const dx=dest.x-this.p.x,dy=dest.y-this.p.y,d=Math.hypot(dx,dy);const dirs=['→','↘','↓','↙','←','↖','↑','↗'];el('questnav').textContent=d<45?'Objetivo próximo':dirs[(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8]+' '+Math.round(d/32)+' passos';}else el('questnav').textContent='Próximo capítulo em desenvolvimento';
+    alden.marca.setText([0,2,4].includes(m.etapa)?'!':'?').setVisible(m.etapa!==5);
+    const perto=this.npcPerto();el('interact').hidden=!perto||this.menuAberto;if(perto)el('interact').textContent='Falar · '+perto.nome;
   }
 
   // ---------- HUD ----------
@@ -472,6 +585,7 @@ class Mundo extends Phaser.Scene {
   update(t, dt) {
     if (!this.pronto3 || this.menuAberto) return;
     this.atualizarDrops(t);
+    if(t>=(this.proximoQuestUI||0)){this.proximoQuestUI=t+250;this.atualizarMissao();}
     const s = this.st, p = this.p, c = this.cursors;
     let vx = this.vec.x, vy = this.vec.y;
     if (c.left.isDown) vx = -1; if (c.right.isDown) vx = 1;
@@ -506,7 +620,7 @@ class Mundo extends Phaser.Scene {
         // Quando jogador e monstro ocupam o mesmo ponto, não dividir por zero.
         if (d > 0.001) m.s.setVelocity(dx / d * 55, dy / d * 55);
         else m.s.setVelocity(0, 0);
-        if (d < 24 && t > m.cd) { m.cd = t + 900; this.machucar(5); }
+        if (d < 24 && t > m.cd) { m.cd = t + 900; this.machucar(m.chefe?9:5); }
       } else {
         if (t > m.wt) {
           m.wt = t + 1500 + Math.random() * 2000;
