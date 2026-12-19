@@ -91,23 +91,41 @@ class Mundo extends Phaser.Scene {
     const w = COLS * T, h = ROWS * T, r = rng(42), CX = w / 2, CY = h / 2;
     this.spawn = { x: CX, y: CY + 124 };
     this.paredes = this.physics.add.staticGroup();
-    // Textura de campo nova, desenhada do zero: o tile antigo continha uma cruz de caminhos embutida.
-    const campo = this.textures.createCanvas('campo_natural', 160, 160);
+    // Grama artesanal em pixel-art: base em camadas, tufos e lâminas de grama.
+    // Substitui o padrão pontilhado simples por uma textura de campo mais orgânica.
+    const campo = this.textures.createCanvas('campo_natural', 256, 256);
     const cg = campo.getContext();
-    cg.fillStyle = '#668b45'; cg.fillRect(0, 0, 160, 160);
-    const tons = ['#55783b','#73964c','#86a653','#496d38','#9aaa5b','#5f8540'];
-    for (let i = 0; i < 1150; i++) {
-      cg.fillStyle = tons[Math.floor(r() * tons.length)];
-      const x = r() * 160, y = r() * 160, sz = 1 + Math.floor(r() * 3);
-      cg.globalAlpha = 0.22 + r() * 0.42; cg.fillRect(x, y, sz, sz);
+    const base = cg.createLinearGradient(0, 0, 256, 256);
+    base.addColorStop(0, '#547b3d'); base.addColorStop(0.48, '#71964a'); base.addColorStop(1, '#5c8240');
+    cg.fillStyle = base; cg.fillRect(0, 0, 256, 256);
+    const manchasBase = ['#456c36','#608642','#7e9e50','#91a957','#385f32'];
+    for (let i = 0; i < 145; i++) {
+      const x = r()*256, y = r()*256;
+      cg.globalAlpha = 0.12 + r()*0.13; cg.fillStyle = manchasBase[Math.floor(r()*manchasBase.length)];
+      cg.beginPath(); cg.ellipse(x,y,8+r()*22,5+r()*15,r()*Math.PI,0,Math.PI*2); cg.fill();
     }
-    cg.globalAlpha = 1; campo.refresh();
+    // Pequenas lâminas em grupos, com variação de direção e tom.
+    const folhas = ['#355f32','#47743a','#5e8742','#7da04d','#9aaf5c','#b2bd6a'];
+    for (let i = 0; i < 2100; i++) {
+      const x = r()*256, y = r()*256, len = 2+r()*8, bend = (r()-0.5)*5;
+      cg.globalAlpha = 0.28 + r()*0.48; cg.strokeStyle = folhas[Math.floor(r()*folhas.length)];
+      cg.lineWidth = 1 + Math.floor(r()*1.5); cg.beginPath();
+      cg.moveTo(x,y); cg.quadraticCurveTo(x+bend,y-len*0.55,x+(r()-0.5)*5,y-len); cg.stroke();
+    }
+    // Tufos escuros e pontos de luz quebram a repetição sem virar ruído quadriculado.
+    for (let i = 0; i < 115; i++) {
+      const x=r()*256,y=r()*256;
+      cg.globalAlpha=0.24; cg.fillStyle='#294f2d'; cg.fillRect(x,y,2+r()*3,1+r()*2);
+      cg.globalAlpha=0.30; cg.fillStyle='#c0c777'; cg.fillRect(x+3,y-2,1,2);
+    }
+    cg.globalAlpha=1; campo.refresh();
     this.add.tileSprite(0, 0, w, h, 'campo_natural').setOrigin(0).setDepth(-10);
     const manchas = this.add.graphics().setDepth(-9);
-    for (let i = 0; i < 360; i++) {
-      const x = r() * w, y = 180 + r() * (h - 300);
-      manchas.fillStyle(tons[Math.floor(r() * tons.length)], 0.07 + r() * 0.08);
-      manchas.fillEllipse(x, y, 45 + r() * 110, 22 + r() * 55);
+    const tonsCampo = [0x426b37,0x668b43,0x8fa654,0x557b3c];
+    for (let i = 0; i < 240; i++) {
+      const x = r()*w, y = 180+r()*(h-300);
+      manchas.fillStyle(tonsCampo[Math.floor(r()*tonsCampo.length)],0.045+r()*0.06);
+      manchas.fillEllipse(x,y,65+r()*105,30+r()*60);
     }
     // Sem estradas diagonais: caminhos serão adicionados como trilhas locais entre construções.
 
