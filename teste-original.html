@@ -53,6 +53,8 @@ class Mundo extends Phaser.Scene {
     this.fazerMapa();
     this.fazerJogador();
     this.fazerMobs();
+    this.drops = [];
+    this.recompensas = {};
     this.fazerHud();
     this.fazerControles();
     this.pronto3 = true;
@@ -194,12 +196,46 @@ class Mundo extends Phaser.Scene {
   }
 
   matar(m) {
+    if (!m.vivo) return;
+    this.soltarDrop(m.s.x, m.s.y);
     m.vivo = false; m.s.setVisible(false); m.s.body.enable = false; m.n.setVisible(false);
     this.ganharXp(15);
     this.time.delayedCall(6000, () => {
       m.hp = m.max; m.vivo = true;
       m.s.setPosition(m.home.x, m.home.y).setVisible(true); m.s.body.enable = true; m.n.setVisible(true);
     });
+  }
+
+  // ---------- Recompensas ----------
+  sortearDrop(u = Math.random()) {
+    const tabela = [
+      { ate: 0.55, nome: 'Comum', cor: 0xe6e6e6, hex: '#e6e6e6' },
+      { ate: 0.80, nome: 'Incomum', cor: 0x55db75, hex: '#55db75' },
+      { ate: 0.92, nome: 'Raro', cor: 0x559dff, hex: '#559dff' },
+      { ate: 0.97, nome: 'Épico', cor: 0xb77aff, hex: '#b77aff' },
+      { ate: 0.995, nome: 'Lendário', cor: 0xffc44c, hex: '#ffc44c' },
+      { ate: 1, nome: 'Mítico', cor: 0xff597d, hex: '#ff597d' }
+    ];
+    return tabela.find(d => u < d.ate) || tabela[5];
+  }
+  soltarDrop(x, y) {
+    const rar = this.sortearDrop();
+    const pocao = Math.random() < 0.25;
+    const obj = this.add.circle(x, y, 5, rar.cor, 1).setStrokeStyle(2, 0x252525).setDepth(y + 10);
+    this.drops.push({ obj, rar, pocao, expira: this.time.now + 20000 });
+    if (this.drops.length > 40) this.drops.shift().obj.destroy();
+  }
+  atualizarDrops(t) {
+    for (let i = this.drops.length - 1; i >= 0; i--) {
+      const d = this.drops[i], o = d.obj;
+      if (t >= d.expira) { o.destroy(); this.drops.splice(i, 1); continue; }
+      const dx = o.x - this.p.x, dy = o.y - this.p.y;
+      if (dx*dx + dy*dy > 24*24) continue;
+      this.recompensas[d.rar.nome] = (this.recompensas[d.rar.nome] || 0) + 1;
+      if (d.pocao) this.st.hp = Math.min(this.st.maxHp, this.st.hp + 25);
+      this.flut(this.p.x, this.p.y - 36, (d.pocao ? 'Poção ' : 'Item ') + d.rar.nome, d.rar.hex);
+      o.destroy(); this.drops.splice(i, 1);
+    }
   }
 
   // ---------- HUD ----------
@@ -326,6 +362,7 @@ class Mundo extends Phaser.Scene {
   // ---------- Loop ----------
   update(t, dt) {
     if (!this.pronto3) return;
+    this.atualizarDrops(t);
     const s = this.st, p = this.p, c = this.cursors;
     let vx = this.vec.x, vy = this.vec.y;
     if (c.left.isDown) vx = -1; if (c.right.isDown) vx = 1;
