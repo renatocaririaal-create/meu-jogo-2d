@@ -18,10 +18,9 @@
 // Árvores: pacote enviado pelo autor do jogo (confirme a licença antes de publicar).
 
 // ================= Configurações =================
-const T = 32, COLS = 128, ROWS = 96, VEL = 115, H = 720;
+const T = 32, COLS = 96, ROWS = 72, VEL = 115, H = 270;
 const HERO_LADO_ESQ = true;   // se o herói andar de costas para o lado, troque para false
-// Usa a proporção real do aparelho: retrato no celular e paisagem em telas largas.
-const asp = Math.max(0.35, Math.min(2.3, innerWidth / innerHeight));
+const asp = Math.max(1.3, Math.min(2.3, innerWidth / innerHeight));
 const W = Math.round(H * asp);
 const QUADROS = {"carv_grande": [0, 0, 275, 290], "carv2": [0, 292, 145, 160], "pino_alto": [147, 292, 74, 157], "pino_alto2": [223, 292, 74, 157], "carv_med": [299, 292, 112, 124], "redonda1": [0, 454, 65, 96], "pino_peq": [67, 454, 38, 76], "pino_med": [107, 454, 56, 75], "redonda2": [165, 454, 62, 72]};   // recortes dentro de arvores.png
 const rng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -54,6 +53,8 @@ class Mundo extends Phaser.Scene {
     this.fazerMapa();
     this.fazerJogador();
     this.fazerMobs();
+    this.drops = [];
+    this.recompensas = {};
     this.fazerHud();
     this.fazerControles();
     this.pronto3 = true;
@@ -91,43 +92,8 @@ class Mundo extends Phaser.Scene {
     const w = COLS * T, h = ROWS * T, r = rng(42), CX = w / 2, CY = h / 2;
     this.spawn = { x: CX, y: CY + 124 };
     this.paredes = this.physics.add.staticGroup();
-    // Continuous world terrain, rendered in chunks with shared world-space noise.
-    const art=rng(782), N=512;
-    const hash=(x,y)=>{let n=Math.imul(x,374761393)+Math.imul(y,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;};
-    const noise=(x,y,k)=>{x/=k;y/=k;const a=Math.floor(x),b=Math.floor(y);let u=x-a,v=y-b;u=u*u*(3-2*u);v=v*v*(3-2*v);return (hash(a,b)*(1-u)+hash(a+1,b)*u)*(1-v)+(hash(a,b+1)*(1-u)+hash(a+1,b+1)*u)*v;};
-    for(let yy=0;yy<h;yy+=N)for(let xx=0;xx<w;xx+=N){
-      const key='meadow_'+xx+'_'+yy, cw=Math.min(N,w-xx),ch=Math.min(N,h-yy);
-      const tx=this.textures.createCanvas(key,cw,ch),g=tx.getContext(),im=g.createImageData(cw,ch);
-      for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){
-        const X=x+xx,Y=y+yy,f=noise(X,Y,150)*.5+noise(X,Y,27)*.35+noise(X,Y,5)*.15,n=(hash(X,Y)-.5)*9,i=(y*cw+x)*4;
-        im.data[i]=57+f*67+n;im.data[i+1]=100+f*79+n;im.data[i+2]=32+f*35+n;im.data[i+3]=255;
-      }
-      g.putImageData(im,0,0);
-      for(let i=0;i<cw*ch/19;i++){
-        const x=art()*cw,y=art()*ch,l=2+art()*5;
-        g.strokeStyle=['#426c29','#739d39','#a2bb55','#527f30'][Math.floor(art()*4)];g.globalAlpha=.35+art()*.35;g.lineWidth=1;
-        g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x-1,y-l*.6,x+(art()-.5)*4,y-l);g.stroke();
-      }
-      g.globalAlpha=1;tx.refresh();this.add.image(xx,yy,key).setOrigin(0).setDepth(-10);
-    }
-    const decor=this.add.graphics().setDepth(-8);
-    for(let i=0;i<2300;i++){
-      const x=i<110?CX+(art()-.5)*550:art()*w,y=i<110?CY+124+(art()-.5)*700:art()*h;
-      if(Math.hypot(x-CX,y-CY-124)<35)continue;
-      const z=.7+art()*.8;
-      decor.fillStyle(0x284c24,.27);decor.fillEllipse(x,y,22*z,8*z);
-      for(let j=0;j<9;j++){
-        const dx=(art()-.5)*18*z,len=(5+art()*13)*z;
-        decor.fillStyle([0x315e28,0x54852e,0x83aa42,0xa5bd55][j%4],1);
-        decor.fillTriangle(x+dx-2,y,x+dx+2,y,x+dx+(art()-.5)*13,y-len);
-      }
-      if(i%5===0)for(let j=0;j<4;j++){
-        const fx=x+(art()-.5)*18,fy=y-5-art()*9;
-        decor.fillStyle(i%10===0?0xfff1ce:0xf0c548,1);
-        for(let k=0;k<5;k++)decor.fillCircle(fx+Math.cos(k*1.256)*2,fy+Math.sin(k*1.256)*2,1.6);
-        decor.fillStyle(0xa87528,1);decor.fillCircle(fx,fy,1.4);
-      }
-    }
+    this.add.tileSprite(0, 0, w, h, 'grama').setOrigin(0).setTileScale(2, 2).setDepth(-10);
+
     // Recortes do tileset (x, y, largura, altura dentro de transparent-bg-tiles.png)
     const c = this.textures.get('cenario');
     c.add('bosque', 0, 72, 10, 70, 112);
@@ -136,12 +102,18 @@ class Mundo extends Phaser.Scene {
     c.add('casa', 0, 286, 8, 52, 120);
     c.add('bau', 0, 128, 126, 32, 20);
 
+    // Cruzamento de areia (recortado e sem o pedaço de muro no canto)
+    const cv = this.textures.createCanvas('cruz', 114, 84), cx = cv.getContext();
+    cx.drawImage(c.getSourceImage(), 222, 126, 114, 84, 0, 0, 114, 84);
+    cx.clearRect(60, 0, 54, 22); cv.refresh();
+
     const obj = (frame, px, py, flip = false) =>
       this.add.image(px, py, 'cenario', frame).setScale(2).setOrigin(0.5, 1).setDepth(py).setFlipX(flip);
 
     // Vilas: a cidade grande no centro e 4 vilarejos nos cantos [x, y, raio livre]
     const vilas = [[CX, CY, 460], [CX - 1000, CY - 700, 300], [CX + 1000, CY - 700, 300], [CX - 1000, CY + 700, 300], [CX + 1000, CY + 700, 300]];
     for (const [vx, vy, raio] of vilas) {
+      this.add.image(vx, vy, 'cruz').setScale(2).setOrigin(0.35, 0.5).setDepth(-5);
       if (raio === 460) {                       // cidade central
         obj('pousada', vx, vy - 106); this.bloco(vx, vy - 158, 196, 104);
         obj('casa', vx + 332, vy - 16); this.bloco(vx + 332, vy - 70, 92, 108);
@@ -154,61 +126,6 @@ class Mundo extends Phaser.Scene {
         obj('bau', vx, vy + 90); this.bloco(vx, vy + 82, 56, 20);
       }
     }
-
-    // Construções especiais desenhadas em canvas para enriquecer o continente.
-    const criarPredio = (key, largura, altura, tipo) => {
-      const tx = this.textures.createCanvas(key, largura, altura), g = tx.getContext();
-      g.imageSmoothingEnabled = false;
-      if (tipo === 'castelo') {
-        g.fillStyle='#493b32'; g.fillRect(10,48,largura-20,altura-48);
-        g.fillStyle='#8b8170'; g.fillRect(18,54,largura-36,altura-54);
-        g.fillStyle='#5c3025'; g.fillRect(4,22,34,68); g.fillRect(largura-38,22,34,68);
-        g.fillRect(largura/2-24,8,48,92);
-        g.fillStyle='#3b2420'; for(const x of [4,largura-38,largura/2-24]) { g.beginPath();g.moveTo(x,22);g.lineTo(x+17,0);g.lineTo(x+34,22);g.fill(); }
-        g.fillStyle='#e0c58a'; for(const x of [25,largura-25,largura/2]) {g.fillRect(x-5,66,10,18);g.fillRect(x-4,40,8,12);}
-        g.fillStyle='#35251d';g.fillRect(largura/2-12,altura-42,24,42);
-        g.fillStyle='#c9a24a';g.fillRect(largura/2-2,3,4,16);
-      } else if (tipo === 'igreja') {
-        g.fillStyle='#6b6255';g.fillRect(18,48,largura-36,altura-48);
-        g.fillStyle='#a99b7d';g.fillRect(25,54,largura-50,altura-54);
-        g.fillStyle='#49302b';g.beginPath();g.moveTo(8,50);g.lineTo(largura/2,8);g.lineTo(largura-8,50);g.fill();
-        g.fillStyle='#4b3028';g.fillRect(largura/2-13,0,26,38);
-        g.fillStyle='#d7bd78';g.fillRect(largura/2-3,10,6,18);
-        g.fillStyle='#354b58';g.fillRect(largura/2-7,60,14,20);
-        g.fillStyle='#d7bd78';g.fillRect(largura/2-2,61,4,14);
-        g.fillStyle='#354b58';g.fillRect(36,60,10,14);g.fillRect(largura-46,60,10,14);
-      } else {
-        g.fillStyle='#4a4035';g.fillRect(10,42,largura-20,altura-42);
-        g.fillStyle='#74634c';g.fillRect(16,48,largura-32,altura-48);
-        g.fillStyle='#493026';g.beginPath();g.moveTo(2,44);g.lineTo(largura/2,5);g.lineTo(largura-2,44);g.fill();
-        g.fillStyle='#32251e';g.fillRect(largura/2-10,altura-34,20,34);
-        g.fillStyle='#9bb2a0';g.fillRect(28,58,12,12);g.fillRect(largura-40,58,12,12);
-      }
-      tx.refresh(); return tx;
-    };
-    criarPredio('castelo_rpg',150,112,'castelo');
-    criarPredio('igreja_rpg',104,100,'igreja');
-    criarPredio('ruina_rpg',112,82,'ruina');
-    const predio = (key,x,y,w,h) => {
-      this.add.image(x,y,key).setOrigin(0.5,1).setDepth(y);
-      this.bloco(x,y-h/2,w,h/2);
-    };
-    // Castelo e praça nobre na capital.
-    predio('castelo_rpg',CX,CY-430,130,90);
-    // Igrejas em duas regiões do continente.
-    predio('igreja_rpg',CX-1000,CY-760,86,64);
-    predio('igreja_rpg',CX+1000,CY+700,86,64);
-    // Ruínas afastadas, pontos de exploração.
-    predio('ruina_rpg',CX-1450,CY+900,90,48);
-    predio('ruina_rpg',CX+1450,CY-900,90,48);
-    // Placas de região ajudam a dar identidade às áreas.
-    const placa = (x,y,nome) => this.add.text(x,y,nome,{fontFamily:'monospace',fontSize:'15px',fontStyle:'bold',color:'#f4dfad',stroke:'#30251c',strokeThickness:5,backgroundColor:'#38291dcc',padding:{x:8,y:5}}).setOrigin(0.5).setDepth(12000);
-    placa(CX,CY-560,'CAPITAL DE AURORA');
-    placa(CX-1000,CY-900,'VILA DA CAPELA');
-    placa(CX+1000,CY+850,'VILA DO VALE');
-    placa(CX-1450,CY+1010,'RUÍNAS ANTIGAS');
-    placa(CX+1450,CY-1010,'RUÍNAS DO NORTE');
-
     const naVila = (x, y, extra = 0) => vilas.some(([a, b, d]) => Math.hypot(x - a, y - b) < d + extra);
 
     // Carvalhos gigantes (marcos do mapa)
@@ -279,12 +196,46 @@ class Mundo extends Phaser.Scene {
   }
 
   matar(m) {
+    if (!m.vivo) return;
+    this.soltarDrop(m.s.x, m.s.y);
     m.vivo = false; m.s.setVisible(false); m.s.body.enable = false; m.n.setVisible(false);
     this.ganharXp(15);
     this.time.delayedCall(6000, () => {
       m.hp = m.max; m.vivo = true;
       m.s.setPosition(m.home.x, m.home.y).setVisible(true); m.s.body.enable = true; m.n.setVisible(true);
     });
+  }
+
+  // ---------- Recompensas ----------
+  sortearDrop(u = Math.random()) {
+    const tabela = [
+      { ate: 0.55, nome: 'Comum', cor: 0xe6e6e6, hex: '#e6e6e6' },
+      { ate: 0.80, nome: 'Incomum', cor: 0x55db75, hex: '#55db75' },
+      { ate: 0.92, nome: 'Raro', cor: 0x559dff, hex: '#559dff' },
+      { ate: 0.97, nome: 'Épico', cor: 0xb77aff, hex: '#b77aff' },
+      { ate: 0.995, nome: 'Lendário', cor: 0xffc44c, hex: '#ffc44c' },
+      { ate: 1, nome: 'Mítico', cor: 0xff597d, hex: '#ff597d' }
+    ];
+    return tabela.find(d => u < d.ate) || tabela[5];
+  }
+  soltarDrop(x, y) {
+    const rar = this.sortearDrop();
+    const pocao = Math.random() < 0.25;
+    const obj = this.add.circle(x, y, 5, rar.cor, 1).setStrokeStyle(2, 0x252525).setDepth(y + 10);
+    this.drops.push({ obj, rar, pocao, expira: this.time.now + 20000 });
+    if (this.drops.length > 40) this.drops.shift().obj.destroy();
+  }
+  atualizarDrops(t) {
+    for (let i = this.drops.length - 1; i >= 0; i--) {
+      const d = this.drops[i], o = d.obj;
+      if (t >= d.expira) { o.destroy(); this.drops.splice(i, 1); continue; }
+      const dx = o.x - this.p.x, dy = o.y - this.p.y;
+      if (dx*dx + dy*dy > 24*24) continue;
+      this.recompensas[d.rar.nome] = (this.recompensas[d.rar.nome] || 0) + 1;
+      if (d.pocao) this.st.hp = Math.min(this.st.maxHp, this.st.hp + 25);
+      this.flut(this.p.x, this.p.y - 36, (d.pocao ? 'Poção ' : 'Item ') + d.rar.nome, d.rar.hex);
+      o.destroy(); this.drops.splice(i, 1);
+    }
   }
 
   // ---------- HUD ----------
@@ -411,6 +362,7 @@ class Mundo extends Phaser.Scene {
   // ---------- Loop ----------
   update(t, dt) {
     if (!this.pronto3) return;
+    this.atualizarDrops(t);
     const s = this.st, p = this.p, c = this.cursors;
     let vx = this.vec.x, vy = this.vec.y;
     if (c.left.isDown) vx = -1; if (c.right.isDown) vx = 1;
