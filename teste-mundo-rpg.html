@@ -91,35 +91,36 @@ class Mundo extends Phaser.Scene {
     const w = COLS * T, h = ROWS * T, r = rng(42), CX = w / 2, CY = h / 2;
     this.spawn = { x: CX, y: CY + 124 };
     this.paredes = this.physics.add.staticGroup();
-    this.add.tileSprite(0, 0, w, h, 'grama').setOrigin(0).setTileScale(1.25, 1.25).setTint(0xb9c99a).setDepth(-10);
-    // Variações suaves de cor quebram a repetição do tile sem perder o estilo pixel-art.
+    // Campo com textura menor e variações orgânicas para evitar o aspecto quadriculado.
+    this.add.tileSprite(0, 0, w, h, 'grama').setOrigin(0).setTileScale(0.68, 0.68).setTint(0xd0d9a7).setDepth(-10);
     const manchas = this.add.graphics().setDepth(-9);
-    for (let i = 0; i < 190; i++) {
-      const x = r() * w, y = 300 + r() * (h - 420);
-      const paleta = [0x416b35, 0x6f9148, 0x9aaa5a, 0x557c3d];
-      manchas.fillStyle(paleta[Math.floor(r() * paleta.length)], 0.10 + r() * 0.08);
-      manchas.fillEllipse(x, y, 90 + r() * 150, 45 + r() * 90);
+    const paletaCampo = [0x365d32, 0x557b3c, 0x8ba45a, 0xb0b86c, 0x6b8a43];
+    for (let i = 0; i < 520; i++) {
+      const x = r() * w, y = 180 + r() * (h - 300);
+      manchas.fillStyle(paletaCampo[Math.floor(r() * paletaCampo.length)], 0.035 + r() * 0.055);
+      manchas.fillEllipse(x, y, 55 + r() * 145, 28 + r() * 75);
     }
 
 
-    // Estradas principais de terra conectam a capital às quatro vilas.
+    // Caminhos de terra estreitos e sinuosos. Cada um sai de um lado diferente da cidade,
+    // evitando quatro linhas retas que formavam uma cruz no centro do mapa.
     const estrada = this.add.graphics().setDepth(-7);
     const caminhos = [
-      [[CX-125,CY-105],[CX-430,CY-330],[CX-620,CY-430],[CX-1000,CY-700]],
-      [[CX+125,CY-105],[CX+420,CY-360],[CX+680,CY-430],[CX+1000,CY-700]],
-      [[CX-125,CY+115],[CX-390,CY+350],[CX-680,CY+470],[CX-1000,CY+700]],
-      [[CX+125,CY+115],[CX+430,CY+330],[CX+650,CY+520],[CX+1000,CY+700]]
+      [[CX-170,CY-150],[CX-310,CY-310],[CX-690,CY-330],[CX-1000,CY-700]],
+      [[CX+170,CY-145],[CX+360,CY-290],[CX+610,CY-560],[CX+1000,CY-700]],
+      [[CX-165,CY+155],[CX-350,CY+360],[CX-720,CY+520],[CX-1000,CY+700]],
+      [[CX+165,CY+155],[CX+340,CY+390],[CX+720,CY+390],[CX+1000,CY+700]]
     ];
     const curvaRpg = (p0,p1,p2,p3,t) => { const u=1-t; return {x:u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],y:u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]}; };
     for (const pts of caminhos) {
-      estrada.lineStyle(62,0x3b2a1d,0.92).beginPath();
-      for(let j=0;j<=40;j++){const q=curvaRpg(...pts,j/40);if(j===0)estrada.moveTo(q.x,q.y);else estrada.lineTo(q.x,q.y);}
+      estrada.lineStyle(38,0x493323,0.72).beginPath();
+      for(let j=0;j<=64;j++){const q=curvaRpg(...pts,j/64);if(j===0)estrada.moveTo(q.x,q.y);else estrada.lineTo(q.x,q.y);}
       estrada.strokePath();
-      estrada.lineStyle(48,0x80603d,1).beginPath();
-      for(let j=0;j<=40;j++){const q=curvaRpg(...pts,j/40);if(j===0)estrada.moveTo(q.x,q.y);else estrada.lineTo(q.x,q.y);}
+      estrada.lineStyle(29,0x927047,0.96).beginPath();
+      for(let j=0;j<=64;j++){const q=curvaRpg(...pts,j/64);if(j===0)estrada.moveTo(q.x,q.y);else estrada.lineTo(q.x,q.y);}
       estrada.strokePath();
-      estrada.lineStyle(3,0xb08a5b,0.28).beginPath();
-      for(let j=0;j<=40;j++){const q=curvaRpg(...pts,j/40);if(j===0)estrada.moveTo(q.x,q.y);else estrada.lineTo(q.x,q.y);}
+      estrada.lineStyle(2,0xc5a477,0.22).beginPath();
+      for(let j=0;j<=64;j++){const q=curvaRpg(...pts,j/64);if(j===0)estrada.moveTo(q.x,q.y);else estrada.lineTo(q.x,q.y);}
       estrada.strokePath();
     }
 
