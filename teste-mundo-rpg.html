@@ -91,44 +91,50 @@ class Mundo extends Phaser.Scene {
     const w = COLS * T, h = ROWS * T, r = rng(42), CX = w / 2, CY = h / 2;
     this.spawn = { x: CX, y: CY + 124 };
     this.paredes = this.physics.add.staticGroup();
-    // Grama artesanal em pixel-art: base em camadas, tufos e lâminas de grama.
-    // Substitui o padrão pontilhado simples por uma textura de campo mais orgânica.
-    const campo = this.textures.createCanvas('campo_natural', 256, 256);
-    const cg = campo.getContext();
-    const base = cg.createLinearGradient(0, 0, 256, 256);
-    base.addColorStop(0, '#547b3d'); base.addColorStop(0.48, '#71964a'); base.addColorStop(1, '#5c8240');
-    cg.fillStyle = base; cg.fillRect(0, 0, 256, 256);
-    const manchasBase = ['#456c36','#608642','#7e9e50','#91a957','#385f32'];
-    for (let i = 0; i < 145; i++) {
-      const x = r()*256, y = r()*256;
-      cg.globalAlpha = 0.12 + r()*0.13; cg.fillStyle = manchasBase[Math.floor(r()*manchasBase.length)];
-      cg.beginPath(); cg.ellipse(x,y,8+r()*22,5+r()*15,r()*Math.PI,0,Math.PI*2); cg.fill();
+    // Terrain art: seamless meadow with layered vegetation and separate scenery.
+    const art=rng(782), N=512;
+    const campo=this.textures.createCanvas('campo_natural',N,N), cg=campo.getContext();
+    const im=cg.createImageData(N,N);
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+      const f=Math.sin(x*Math.PI*2/N*3+Math.cos(y*Math.PI*2/N*2))*0.45+Math.cos(y*Math.PI*2/N*4+x*Math.PI*2/N)*0.3+Math.sin((x+y)*Math.PI*2/N*9)*0.12;
+      const n=(art()-.5)*12, i=(y*N+x)*4;
+      im.data[i]=91+f*25+n;im.data[i+1]=135+f*29+n;im.data[i+2]=53+f*13+n;im.data[i+3]=255;
     }
-    // Pequenas lâminas em grupos, com variação de direção e tom.
-    const folhas = ['#355f32','#47743a','#5e8742','#7da04d','#9aaf5c','#b2bd6a'];
-    for (let i = 0; i < 2100; i++) {
-      const x = r()*256, y = r()*256, len = 2+r()*8, bend = (r()-0.5)*5;
-      cg.globalAlpha = 0.28 + r()*0.48; cg.strokeStyle = folhas[Math.floor(r()*folhas.length)];
-      cg.lineWidth = 1 + Math.floor(r()*1.5); cg.beginPath();
-      cg.moveTo(x,y); cg.quadraticCurveTo(x+bend,y-len*0.55,x+(r()-0.5)*5,y-len); cg.stroke();
+    cg.putImageData(im,0,0);
+    for(let i=0;i<10500;i++){
+      const x=art()*N,y=art()*N,l=2+art()*4;
+      cg.strokeStyle=['#496f32','#789d48','#a0b75d','#63883b'][Math.floor(art()*4)];
+      cg.globalAlpha=.22+art()*.35;cg.lineWidth=1;
+      cg.beginPath();cg.moveTo(x,y);cg.lineTo(x+(art()-.5)*3,y-l);cg.stroke();
     }
-    // Tufos escuros e pontos de luz quebram a repetição sem virar ruído quadriculado.
-    for (let i = 0; i < 115; i++) {
-      const x=r()*256,y=r()*256;
-      cg.globalAlpha=0.24; cg.fillStyle='#294f2d'; cg.fillRect(x,y,2+r()*3,1+r()*2);
-      cg.globalAlpha=0.30; cg.fillStyle='#c0c777'; cg.fillRect(x+3,y-2,1,2);
+    cg.globalAlpha=1;campo.refresh();
+    this.add.tileSprite(0,0,w,h,'campo_natural').setOrigin(0).setDepth(-10);
+    const decor=this.add.graphics().setDepth(-8);
+    // Small meadow clusters, drawn individually rather than baked into the map.
+    for(let i=0;i<850;i++){
+      const x=art()*w,y=art()*h;
+      if(Math.hypot(x-CX,y-CY-124)<55)continue;
+      const z=.65+art()*.65;
+      decor.fillStyle(0x345b2c,.20);decor.fillEllipse(x,y,18*z,7*z);
+      for(let j=0;j<7;j++){
+        const dx=(art()-.5)*18*z, len=(5+art()*10)*z;
+        decor.fillStyle([0x426e32,0x709d42,0x9ab85b][j%3],.95);
+        decor.fillTriangle(x+dx-2,y,x+dx+2,y,x+dx+(art()-.5)*10,y-len);
+      }
+      if(i%4===0){
+        for(let j=0;j<3;j++){
+          const fx=x+(art()-.5)*15,fy=y-5-art()*8;
+          decor.fillStyle(i%8===0?0xf2e8bd:0xe9bb4c,1);
+          decor.fillCircle(fx-2,fy,2);decor.fillCircle(fx+2,fy,2);decor.fillCircle(fx,fy-2,2);
+          decor.fillStyle(0xb77c35,1);decor.fillCircle(fx,fy,1.3);
+        }
+      }
+      if(i%13===0){
+        decor.fillStyle(0x34462d,.3);decor.fillEllipse(x,y+3,24,10);
+        decor.fillStyle(0x777c69,1);decor.fillEllipse(x,y-2,20,13);
+        decor.fillStyle(0xa6aa90,1);decor.fillEllipse(x-3,y-5,12,6);
+      }
     }
-    cg.globalAlpha=1; campo.refresh();
-    this.add.tileSprite(0, 0, w, h, 'campo_natural').setOrigin(0).setDepth(-10);
-    const manchas = this.add.graphics().setDepth(-9);
-    const tonsCampo = [0x426b37,0x668b43,0x8fa654,0x557b3c];
-    for (let i = 0; i < 240; i++) {
-      const x = r()*w, y = 180+r()*(h-300);
-      manchas.fillStyle(tonsCampo[Math.floor(r()*tonsCampo.length)],0.045+r()*0.06);
-      manchas.fillEllipse(x,y,65+r()*105,30+r()*60);
-    }
-    // Sem estradas diagonais: caminhos serão adicionados como trilhas locais entre construções.
-
     // Recortes do tileset (x, y, largura, altura dentro de transparent-bg-tiles.png)
     const c = this.textures.get('cenario');
     c.add('bosque', 0, 72, 10, 70, 112);
