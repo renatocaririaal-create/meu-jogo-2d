@@ -7,10 +7,11 @@
 <style>
   html, body { margin: 0; height: 100%; background: #0e1512; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
   #jogo { width: 100%; height: 100%; }
+#bagbtn{position:fixed;top:12px;right:12px;z-index:10;padding:10px;background:#192820;color:#fff;border:1px solid #c9a24a;border-radius:8px;font:bold 14px system-ui;touch-action:manipulation}#bag[hidden]{display:none}#bag{position:fixed;inset:0;z-index:20;background:#101813ed;color:#fff;display:flex;align-items:center;justify-content:center;font:14px system-ui;touch-action:pan-y}#bag article{box-sizing:border-box;width:min(94vw,540px);max-height:90vh;overflow:auto;touch-action:pan-y;padding:15px;background:#233329;border:2px solid #c9a24a;border-radius:12px}#bag button{padding:10px;background:#142219;color:white;border:1px solid #c9a24a;border-radius:6px;touch-action:manipulation;font:inherit}#baglist{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}#bagdetail{margin-top:12px;padding:10px;background:#142219;border-radius:8px}#bag h2{margin:0;font-size:20px}
 </style>
 </head>
 <body>
-<div id="jogo"></div>
+<div id="jogo"></div><button id="bagbtn" hidden>Mochila</button><section id="bag" hidden><article><button id="bagclose" style="float:right">Fechar ×</button><h2>Mochila</h2><p id="bagstats"></p><p id="bagequip"></p><div id="baglist"></div><div id="bagdetail"></div></article></section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.1/phaser.min.js"></script>
 <script>
 // Arte: "Town RPG Pack" por Luis Zuno (@ansimuz), licença CC0.
@@ -55,6 +56,7 @@ class Mundo extends Phaser.Scene {
     this.fazerMobs();
     this.drops = [];
     this.recompensas = {};
+    this.inventario = {}; this.equipados = {arma:null,armadura:null,anel:null}; this.habilidades={}; this.fazerInventario();
     this.fazerHud();
     this.fazerControles();
     this.pronto3 = true;
@@ -218,24 +220,88 @@ class Mundo extends Phaser.Scene {
     ];
     return tabela.find(d => u < d.ate) || tabela[5];
   }
-  soltarDrop(x, y) {
-    const rar = this.sortearDrop();
-    const pocao = Math.random() < 0.25;
-    const obj = this.add.circle(x, y, 5, rar.cor, 1).setStrokeStyle(2, 0x252525).setDepth(y + 10);
-    this.drops.push({ obj, rar, pocao, expira: this.time.now + 20000 });
-    if (this.drops.length > 40) this.drops.shift().obj.destroy();
+  catalogo() {
+    return {
+      osso:{nome:'Fragmento de osso',tipo:'material',rar:'Comum',cor:'#e6e6e6',desc:'Material para fabricação futura.'},
+      pocao:{nome:'Poção de vida',tipo:'pocao',rar:'Comum',cor:'#e6e6e6',desc:'Recupera até 50 de vida.'},
+      ferro:{nome:'Espada de ferro',tipo:'arma',rar:'Incomum',cor:'#55db75',atk:8,desc:'+8 de ataque.'},
+      couro:{nome:'Armadura de couro',tipo:'armadura',rar:'Incomum',cor:'#55db75',def:20,desc:'Reduz dano recebido em 20%.'},
+      anel:{nome:'Anel espiritual',tipo:'anel',rar:'Raro',cor:'#559dff',mp:15,desc:'+15 de mana máxima.'},
+      lamina:{nome:'Lâmina espiritual',tipo:'arma',rar:'Raro',cor:'#559dff',atk:13,desc:'+13 de ataque.'},
+      grimorio:{nome:'Grimório das sombras',tipo:'livro',rar:'Épico',cor:'#b77aff',desc:'Aprende Orbe Sombrio: +12 de dano na habilidade ✹.'},
+      guardiao:{nome:'Armadura do guardião',tipo:'armadura',rar:'Épico',cor:'#b77aff',def:40,desc:'Reduz dano recebido em 40%.'},
+      aurora:{nome:'Espada da aurora',tipo:'arma',rar:'Lendário',cor:'#ffc44c',atk:24,desc:'+24 de ataque.'},
+      coracao:{nome:'Coração do Abismo',tipo:'anel',rar:'Mítico',cor:'#ff597d',mp:40,atk:10,desc:'+40 de mana e +10 de ataque.'}
+    };
+  }
+  escolherItem(rar,u=Math.random()) {
+    const listas={Comum:['osso','pocao'],Incomum:['ferro','couro'],Raro:['anel','lamina'],'Épico':['grimorio','guardiao'],'Lendário':['aurora'],'Mítico':['coracao']};
+    const l=listas[rar];return l[Math.min(l.length-1,Math.floor(u*l.length))];
+  }
+  soltarDrop(x,y) {
+    const rar=this.sortearDrop(),id=this.escolherItem(rar.nome);
+    const obj=this.add.circle(x,y,5,rar.cor,1).setStrokeStyle(2,0x252525).setDepth(y+10);
+    this.drops.push({obj,rar,id,expira:this.time.now+20000});
+    if(this.drops.length>40)this.drops.shift().obj.destroy();
   }
   atualizarDrops(t) {
-    for (let i = this.drops.length - 1; i >= 0; i--) {
-      const d = this.drops[i], o = d.obj;
-      if (t >= d.expira) { o.destroy(); this.drops.splice(i, 1); continue; }
-      const dx = o.x - this.p.x, dy = o.y - this.p.y;
-      if (dx*dx + dy*dy > 24*24) continue;
-      this.recompensas[d.rar.nome] = (this.recompensas[d.rar.nome] || 0) + 1;
-      if (d.pocao) this.st.hp = Math.min(this.st.maxHp, this.st.hp + 25);
-      this.flut(this.p.x, this.p.y - 36, (d.pocao ? 'Poção ' : 'Item ') + d.rar.nome, d.rar.hex);
-      o.destroy(); this.drops.splice(i, 1);
+    for(let i=this.drops.length-1;i>=0;i--){
+      const d=this.drops[i],o=d.obj;
+      if(t>=d.expira){o.destroy();this.drops.splice(i,1);continue;}
+      const dx=o.x-this.p.x,dy=o.y-this.p.y;
+      if(dx*dx+dy*dy>24*24)continue;
+      this.inventario[d.id]=(this.inventario[d.id]||0)+1;
+      this.flut(this.p.x,this.p.y-36,this.catalogo()[d.id].nome,d.rar.hex);
+      o.destroy();this.drops.splice(i,1);
     }
+  }
+  bonus(k) {
+    const cat=this.catalogo();let n=0;for(const id of Object.values(this.equipados))if(id)n+=cat[id][k]||0;return n;
+  }
+  usarItem(id) {
+    const item=this.catalogo()[id];if(!item||!this.inventario[id])return '';
+    if(item.tipo==='pocao'){
+      if(this.st.hp>=this.st.maxHp)return 'Vida já cheia.';
+      this.st.hp=Math.min(this.st.maxHp,this.st.hp+50);this.inventario[id]--;return 'Poção utilizada.';
+    }
+    if(item.tipo==='livro'){
+      if(this.habilidades.orbe)return 'Habilidade já aprendida.';
+      this.habilidades.orbe=true;this.inventario[id]--;return 'Orbe Sombrio aprendido!';
+    }
+    if(item.tipo==='material')return 'Material guardado para fabricação futura.';
+    const antes=this.bonus('mp');this.equipados[item.tipo]=this.equipados[item.tipo]===id?null:id;
+    this.st.maxMp+=this.bonus('mp')-antes;this.st.mp=Math.min(this.st.mp,this.st.maxMp);
+    return this.equipados[item.tipo]===id?'Equipado!':'Desequipado.';
+  }
+  fazerInventario() {
+    const el=id=>document.getElementById(id);this.itemSelecionado=null;this.menuAberto=false;
+    el('bagclose').onclick=()=>{this.menuAberto=false;el('bag').hidden=true;this.physics.world.resume();};
+    el('bagbtn').hidden=false;
+    el('bagbtn').onclick=()=>{
+      if(!this.pronto3||this.menuAberto)return;
+      this.menuAberto=true;this.vec={x:0,y:0};this.joyId=null;this.atkId=null;
+      this.base.setVisible(false);this.knob.setVisible(false);this.p.setVelocity(0,0);
+      this.physics.world.pause();el('bag').hidden=false;this.renderInventario();
+    };
+  }
+  renderInventario(msg='') {
+    const el=id=>document.getElementById(id),cat=this.catalogo();
+    el('bagstats').textContent='Nv. '+this.st.lvl+' | HP '+Math.ceil(this.st.hp)+'/'+this.st.maxHp+' | MP '+Math.ceil(this.st.mp)+'/'+this.st.maxMp+' | ATQ '+(8+this.bonus('atk'))+'–'+(14+this.bonus('atk'))+' | DEF '+this.bonus('def')+'%';
+    el('bagequip').textContent='Equipado: '+(Object.values(this.equipados).filter(Boolean).map(id=>cat[id].nome).join(', ')||'nenhum')+(this.habilidades.orbe?' | Orbe Sombrio':'');
+    const lista=el('baglist');lista.replaceChildren();
+    for(const [id,item] of Object.entries(cat)){
+      if(!this.inventario[id])continue;
+      const btn=document.createElement('button');btn.style.borderColor=item.cor;btn.textContent=item.nome+' ×'+this.inventario[id]+(this.equipados[item.tipo]===id?' ✓':'');
+      btn.onclick=()=>{this.itemSelecionado=id;this.renderInventario();};lista.append(btn);
+    }
+    if(!lista.children.length)lista.textContent='Mochila vazia. Derrote esqueletos para obter itens.';
+    const d=el('bagdetail');d.replaceChildren();const id=this.itemSelecionado,item=cat[id];
+    if(item&&this.inventario[id]){
+      const nome=document.createElement('strong');nome.style.color=item.cor;nome.textContent=item.nome+' · '+item.rar;d.append(nome);
+      const p=document.createElement('p');p.textContent=item.desc;d.append(p);
+      if(item.tipo!=='material'){const btn=document.createElement('button');btn.textContent=item.tipo==='pocao'?'Usar poção':item.tipo==='livro'?'Aprender':this.equipados[item.tipo]===id?'Desequipar':'Equipar';btn.onclick=()=>this.renderInventario(this.usarItem(id));d.append(btn);}
+    }else d.textContent='Selecione um item para ver seus efeitos.';
+    if(msg){const p=document.createElement('p');p.textContent=msg;d.append(p);}
   }
 
   // ---------- HUD ----------
@@ -314,7 +380,7 @@ class Mundo extends Phaser.Scene {
     this.efeito(p.x, p.y + 4, (g) => g.lineStyle(4, 0xffffff, 0.9).beginPath().arc(0, 0, 30, a - 0.9, a + 0.9).strokePath(), 1.15, 180);
     const cx = p.x + f.x * 26, cy = p.y + 4 + f.y * 26;
     for (const m of this.mobs) if (m.vivo && Math.hypot(m.s.x - cx, m.s.y - cy) < 30)
-      this.acertar(m, 8 + Math.floor(Math.random() * 7));
+      this.acertar(m, 8 + Math.floor(Math.random() * 7) + this.bonus('atk'));
   }
 
   usar(id) {
@@ -328,7 +394,7 @@ class Mundo extends Phaser.Scene {
       s.mp -= 25;
       this.efeito(p.x, p.y + 4, (g) => g.lineStyle(4, 0xffd24a, 1).strokeCircle(0, 0, 30), 2, 300);
       for (const m of this.mobs) if (m.vivo && Math.hypot(m.s.x - p.x, m.s.y - p.y) < 62)
-        this.acertar(m, 18 + Math.floor(Math.random() * 8));
+        this.acertar(m, 18 + Math.floor(Math.random() * 8) + (this.habilidades.orbe ? 12 : 0));
     }
   }
 
@@ -337,6 +403,7 @@ class Mundo extends Phaser.Scene {
     // Evita que vários monstros retirem vida em sequência no mesmo instante.
     if (agora < (this.invulneravelAte || 0)) return;
     this.invulneravelAte = agora + 700;
+    n = Math.max(1, Math.round(n * (1 - this.bonus('def')/100)));
     s.hp = Math.max(0, s.hp - n);
     this.flut(p.x, p.y - 30, '-' + n, '#ff6b6b');
     p.setTint(0xff8888);
@@ -361,7 +428,7 @@ class Mundo extends Phaser.Scene {
 
   // ---------- Loop ----------
   update(t, dt) {
-    if (!this.pronto3) return;
+    if (!this.pronto3 || this.menuAberto) return;
     this.atualizarDrops(t);
     const s = this.st, p = this.p, c = this.cursors;
     let vx = this.vec.x, vy = this.vec.y;
