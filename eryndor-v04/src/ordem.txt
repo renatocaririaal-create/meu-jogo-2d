@@ -14,6 +14,7 @@ combate.js
 icones.js
 inventario.js
 interface-menus.js
+mundo-farol.js
 simulacao.js
 graficos-monstros.js
 graficos-cena.js

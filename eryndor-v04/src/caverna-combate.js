@@ -35,6 +35,14 @@ function hitCave(m, r) {
     if (e.hp <= 0 || dist(p, e) > r + (e.boss ? 14 : 6)) continue;
     e.hp -= m ? 28 + p.lv * 4 : dmg();
     e.flash = 0.14;
+    if (e.boss && e.hp>0 && e.hp<=e.life/2 && !e.awake) {
+      e.awake=true;
+      e.windup=.92;
+      e.cd=.6;
+      e.warn=0;
+      e.radius=82;
+      say("Golem desperto • Esquive para fora do círculo");
+    }
     if (e.hp > 0) continue;
 
     const xp = e.boss ? 90 : 30;
@@ -71,7 +79,7 @@ function tickCaveEnemies(dt) {
       e.warn -= dt;
       if (e.warn <= 0) {
         e.impact = 0.2;
-        e.cd = e.boss ? 1.25 : 0.92;
+        e.cd = e.awake ? .95 : e.boss ? 1.25 : .92;
         if (d < e.radius) {
           p.hp -= Math.max(1, (e.boss ? 43 : 16) - 3 * p.armor);
           if (p.hp <= 0) return caveLost();
@@ -124,7 +132,7 @@ function drawCaveEnemies() {
     tag(
       e.x,
       y,
-      e.boss ? "Golem de cristal • Nv. 7" : "Lobo • Nv. 4",
+      e.awake ? "Golem desperto • II" : e.boss ? "Golem de cristal • Nv. 7" : "Lobo • Nv. 4",
       e.warn > 0 ? "#ffbc86" : "#ddf7ff",
     );
     box(e.x - w / 2, y + 3, w, 4, ink);
@@ -168,7 +176,7 @@ function drawCaveWolf(e) {
 function drawCrystalGolem(e) {
   const raised = e.warn > 0 ? 1 - e.warn / e.windup : 0;
   const rock = e.flash > 0 ? "#fff6df" : "#514976";
-  const gem = e.warn > 0 ? "#ff6658" : "#3ed6f3";
+  const gem = e.warn > 0 ? "#ff6658" : e.awake ? "#ffb542" : "#3ed6f3";
   ellipse(0, 0, 33, 8, "#0a12288e");
   for (const side of [-1, 1]) {
     g.save();

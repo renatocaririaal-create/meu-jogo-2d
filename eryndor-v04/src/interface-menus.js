@@ -131,7 +131,7 @@ function bag() {
 function guide(back) {
   dialog(
     "Vila de Elden · " + clock(),
-    "<strong>Norte</strong>　Forja · Guilda · Loja<br><strong>Sul</strong>　Pousada · Botica<br><strong>Leste</strong>　Ponte e bosque<br><br>" +
+    "<strong>Norte</strong>　Forja · Guilda · Loja<br><strong>Sul</strong>　Pousada · Botica<br><strong>Leste</strong>　Ponte e bosque<br><strong>Oeste</strong>　Costa de Lúmen<br><br>" +
       quest() +
       "<br>Ecos de cristal · " +
       [
@@ -155,6 +155,11 @@ function guide(back) {
 }
 
 function showAction() {
+  if (coastalGate()) {
+    $("use").hidden=false;
+    $("use").textContent="Costa de Lúmen";
+    return;
+  }
   if (atGate()) {
     $("use").hidden = false;
     $("use").textContent =

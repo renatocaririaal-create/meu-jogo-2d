@@ -83,7 +83,7 @@ function crown(s) {
 for (let i = 0; i < 9; i++) canopies.push(crown(i % 3));
 function tree(x, y, s) {
   let spr = canopies[s + 3 * R(3)],
-    z = 0.87 + rand() * 0.19;
+    z = 0.81 + rand() * 0.29;
   for (let i = 0; i < 6; i++)
     ellipse(x + 13, y + 3, 40 - i * 3, 15 - i * 1.6, "#15334424", 0.12);
   for (let i = 0; i < 8; i++) {
@@ -94,6 +94,11 @@ function tree(x, y, s) {
   }
   add(x, y, 9, 12, () => {
     if (Math.abs(x - p.x) < 47 && p.y < y && p.y > y - 105) g.globalAlpha = 0.4;
+    g.save();
+    if (x%3===0) {
+      g.translate(2*x,0);
+      g.scale(-1,1);
+    }
     g.drawImage(
       spr,
       x - 55 * z + Math.sin(t * 1.6 + x * 0.02) * 1.22,
@@ -101,6 +106,7 @@ function tree(x, y, s) {
       112 * z,
       116 * z,
     );
+    g.restore();
     g.globalAlpha = 1;
   });
 }

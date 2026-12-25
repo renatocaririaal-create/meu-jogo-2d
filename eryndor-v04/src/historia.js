@@ -8,6 +8,8 @@ const quest = () =>
   ][p.q];
 function interact() {
   if (paused()) return;
+  if (p.coast) return coastAction();
+  if (coastalGate()) return crossCoast(true);
   if (p.inCave) {
     if (p.caveQuest === 2) return relocate(320, 330);
     if (atExit()) relocate(1140, 350);
@@ -17,6 +19,7 @@ function interact() {
   if (room) return p.y < 342 && Math.abs(p.x - 320) < 48 ? service() : leave();
   if (door) return enter(door);
   if (!near) return;
+  const encounters = remember(near);
   if (near === people[0]) {
     if (p.q === 4) return chapter();
     if (!p.q)
@@ -62,7 +65,9 @@ function interact() {
   if (near === people[1])
     return dialog(
       "Luna • Curandeira",
-      "Eu vi a fenda também. Se formarmos um grupo, vou curar você durante as lutas.",
+      p.caveQuest===3 && !p.beacon
+        ? "A runa está brilhando. Vamos até o farol a oeste da praça? Eu posso curar você no caminho."
+        : "Eu vi a fenda também. Se formarmos um grupo, vou curar você durante as lutas.",
       [
         [
           "Formar grupo",
@@ -74,7 +79,8 @@ function interact() {
         ],
       ],
     );
-  dialog(near.name, near.msg);
+  dialog(near.name, encounters===1 ? near.msg :
+    (p.beacon ? "Eu vi as três luzes no mar! " : "Que bom ver você de novo. ") + near.msg);
 }
 
 const rank = () =>

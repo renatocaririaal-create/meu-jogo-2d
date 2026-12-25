@@ -103,6 +103,9 @@ def run(context, url):
         try:
             for i, x in enumerate([225, 383, 520, 757]):
                 walk("d", f"p.x >= {x}")
+                if i == 3:
+                    page.wait_for_function("caveEnemies[3].awake === true")
+                    print("Segunda fase do golem confirmada", flush=True)
                 keys.press("q")
                 page.wait_for_function(f"caveEnemies[{i}].hp <= 0", timeout=15000)
         finally:
@@ -116,6 +119,7 @@ def run(context, url):
         final = page.evaluate("[p.gold,p.caveQuest,quantity('Runa do eco'),quantity('Núcleo de cristal'),p.inCave]")
         assert final == [starting + 3*14 + 85 + 120, 3, 1, 1, False], final
         print("Mina, retorno pelo diálogo do jogo e recarga offline", starting, final)
+        assert page.evaluate("p.visits.mira >= 3 && p.visits.luna === 1 && new Set(people.map(a=>a.id)).size === people.length")
         assert not errors, errors
         print("OK — recompensa, rank E e recarga offline")
     except Exception:

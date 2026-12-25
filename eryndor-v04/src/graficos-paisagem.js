@@ -62,6 +62,21 @@ function flower(x, y, c) {
 }
 const grass = ["#d7e574", "#a2c953", "#72a942", "#408449", "#216349"],
   petals = ["#fff6ce", "#ffd457", "#f88c95", "#fff9ed", "#a7b5ff"];
+// Pinceladas e touceiras estáticas sem alterar a distribuição das colisões.
+{
+  const initialSeed = seed;
+  for (let i=0;i<8600;i++) {
+    const x=R(W), y=R(H), edge=Math.abs(y-path(x));
+    if (Math.abs(x-river(y))<49 || edge<24 ||
+        Math.abs(x-320)<20 || ([164,484].some(a=>Math.abs(x-a)<19)&&y>250&&y<path(x))) continue;
+    const wet=Math.sin(x/85)+Math.cos(y/48)+Math.sin((x+y)/53);
+    if (i<850) ellipse(x,y,7+R(23),2+R(8),wet>0?"#1a594e26":"#ead96124",-.28);
+    const color=wet>0?"#22664888":"#e3ef8899";
+    for(let j=0;j<3;j++) ellipse(x+j*1.6,y+rand(),.48,1+rand()*2,color,j*.33-.56);
+    if(edge<30 && R(4)===0) tuft(x,y,3,grass);
+  }
+  seed=initialSeed;
+}
 for (let i = 0; i < 370; i++) {
   let x = R(W),
     y = R(H),

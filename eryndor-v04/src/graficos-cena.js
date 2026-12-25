@@ -23,22 +23,23 @@ function draw(ms) {
   if (!paused()) update(dt);
   let X = clamp(p.x - vw / 2, 0, W - vw),
     Y = clamp(p.y - vh * 0.65, 0, H - vh);
-  $("hit").hidden = $("spell").hidden = !!room;
-  $("dash").hidden = !!room;
+  $("hit").hidden = $("spell").hidden = !!room || p.coast;
+  $("dash").hidden = !!room || p.coast;
   $("dash").style.opacity = dashDelay > 0 ? 0.46 : 1;
   $("use").classList.toggle("portal", atGate() || p.inCave);
-  if (p.inCave) drawCave();
+  if (p.coast) drawCoast();
+  else if (p.inCave) drawCave();
   else if (room) interior();
   else {
     g.save();
     g.translate(-X, -Y);
     g.drawImage(ground, X * 3, Y * 3, vw * 3, vh * 3, X, Y, vw, vh);
-    for (let j = 0; j < 180; j++) {
+    if (X < 690 && X+vw > 560) for (let j = 0; j < 180; j++) {
       let y = Math.floor((j * 47 + t * 12) % H);
       if (y < 305 || y > 374)
         box(river(y) - 32 + ((j * 17) % 61), y, 3 + (j % 6), 1, "#d8ffffaa");
     }
-    for (let j = 0; j < 160; j++) {
+    if (X < 690 && X+vw > 560) for (let j = 0; j < 160; j++) {
       let y = j * 4.25;
       if (y < Y || y > Y + vh || (y > 305 && y < 375)) continue;
       let x = river(y),
@@ -75,12 +76,13 @@ function draw(ms) {
           0.35 * Math.sin(x * 0.06 + t * 2) + j * 0.35,
         );
     }
+
     if (X + vw > 1130) caveGate();
     let sprites = props.filter(
-      (o) => Math.abs(o.x - p.x) < vw + 60 && o.y > Y - 6 && o.y < Y + vh + 110,
+      (o) => o.x > X-128 && o.x < X+vw+128 && o.y > Y - 6 && o.y < Y + vh + 110,
     );
     for (let a of people) {
-      if (a === people[1] && p.party) continue;
+      if ((a === people[1] && p.party) || a.x<X-42 || a.x>X+vw+42 || a.y<Y || a.y>Y+vh+60) continue;
       sprites.push({
         y: a.y,
         draw: () => {
@@ -97,7 +99,7 @@ function draw(ms) {
         draw: () => hero(ally.x, ally.y, people[1].c, people[1].h, walk, false),
       });
     for (let e of enemies)
-      if (live(e) && (!e.boss || p.q >= 2))
+      if (live(e) && (!e.boss || p.q >= 2) && e.x>X-65 && e.x<X+vw+65 && e.y>Y-60 && e.y<Y+vh+80)
         sprites.push({ y: e.y, draw: () => slime(e) });
     sprites.push({
       y: p.y,
@@ -111,6 +113,7 @@ function draw(ms) {
       },
     });
     sprites.sort((a, b) => a.y - b.y).forEach((o) => o.draw());
+    if (X < 36) tag(68,317,"← Lúmen",cream);
     for (let f of fx) {
       g.beginPath();
       g.arc(
@@ -205,6 +208,8 @@ function draw(ms) {
         atGate() ? "Entre na mina" : "Além da ponte →",
         "Leve o núcleo a Mira",
       ][p.caveQuest];
+  if(p.coast) label="<small>COSTA DE LÚMEN</small>"+(p.beacon?"Farol aceso • Elden →":"← Farol de Lúmen");
+  else if(!room && !p.inCave && p.caveQuest===3 && !p.beacon && !door) label="<small>A LUZ DE VOLTA</small>← Costa de Lúmen";
   if (old !== label) {
     $("task").innerHTML = old = label;
   }

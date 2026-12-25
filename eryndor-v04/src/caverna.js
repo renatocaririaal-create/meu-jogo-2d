@@ -51,6 +51,8 @@ function relocate(x, y, inCave = false) {
   room = door = near = null;
   resetInput();
   fx = [];
+  p.coast=false;
+  coastLayer=null;
   p.inCave = inCave;
   p.x = x;
   p.y = y;
@@ -120,7 +122,7 @@ let dashTime = 0,
   direction = [1, 0],
   dashVector = [1, 0];
 function dash() {
-  if (room || paused() || dashDelay > 0) return;
+  if (p.coast || room || paused() || dashDelay > 0) return;
   dashDelay = 2.4;
   dashTime = 0.18;
   dashVector = null;

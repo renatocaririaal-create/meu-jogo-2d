@@ -87,6 +87,16 @@ function hero(x, y, color, hair, walk, main) {
     "M-8 -5L-4 -8L-5 -5L0 -9L-1 -6L4 -8L1 -4L1 -6L-3 -4L-3 -6Z",
     "#fffde37a",
   );
+  if (color === "#387e83") {
+    shape("M-9 -2Q-16 2 -12 13L-6 7Z",hair,ink);
+    shape("M-6 -10Q-1 -9 -4 -5Q-9 -5 -6 -10Z","#fff9c4");
+  } else if (color === "#426996" || color === "#434354") {
+    shape("M-10 -5Q-8 -16 5 -12L10 -6L13 -4H-11Z",color,ink);
+    shape("M-9 -6H9L11 -4H-10Z","#eeba64");
+  } else if (color === "#bf3e42") {
+    shape("M-6 -9L-8 -14L-3 -11L0 -16L3 -11L8 -14L6 -9Z","#ffcd61",ink,.7);
+    ellipse(0,-12,1.2,1.6,"#67f7ed");
+  }
   if (robe) {
     ellipse(-8, -7, 3, 3, cream);
     ellipse(-8, -7, 1.8, 1.8, color);

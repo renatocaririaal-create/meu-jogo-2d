@@ -13,6 +13,7 @@ function update(dt) {
   p.time = (p.time + dt / 15) % 24;
   routines();
   let [sx, sy] = motion(dx * speed, dy * speed, dt);
+  if (p.coast) return coastStep(dt,sx,sy);
   if (p.inCave) return caveStep(dt, sx, sy);
   respawnEnemies(dt);
   if (room) {

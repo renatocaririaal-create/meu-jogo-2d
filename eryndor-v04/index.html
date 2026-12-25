@@ -728,6 +728,21 @@ function flower(x, y, c) {
 }
 const grass = ["#d7e574", "#a2c953", "#72a942", "#408449", "#216349"],
   petals = ["#fff6ce", "#ffd457", "#f88c95", "#fff9ed", "#a7b5ff"];
+// Pinceladas e touceiras estáticas sem alterar a distribuição das colisões.
+{
+  const initialSeed = seed;
+  for (let i=0;i<8600;i++) {
+    const x=R(W), y=R(H), edge=Math.abs(y-path(x));
+    if (Math.abs(x-river(y))<49 || edge<24 ||
+        Math.abs(x-320)<20 || ([164,484].some(a=>Math.abs(x-a)<19)&&y>250&&y<path(x))) continue;
+    const wet=Math.sin(x/85)+Math.cos(y/48)+Math.sin((x+y)/53);
+    if (i<850) ellipse(x,y,7+R(23),2+R(8),wet>0?"#1a594e26":"#ead96124",-.28);
+    const color=wet>0?"#22664888":"#e3ef8899";
+    for(let j=0;j<3;j++) ellipse(x+j*1.6,y+rand(),.48,1+rand()*2,color,j*.33-.56);
+    if(edge<30 && R(4)===0) tuft(x,y,3,grass);
+  }
+  seed=initialSeed;
+}
 for (let i = 0; i < 370; i++) {
   let x = R(W),
     y = R(H),
@@ -1118,7 +1133,7 @@ function crown(s) {
 for (let i = 0; i < 9; i++) canopies.push(crown(i % 3));
 function tree(x, y, s) {
   let spr = canopies[s + 3 * R(3)],
-    z = 0.87 + rand() * 0.19;
+    z = 0.81 + rand() * 0.29;
   for (let i = 0; i < 6; i++)
     ellipse(x + 13, y + 3, 40 - i * 3, 15 - i * 1.6, "#15334424", 0.12);
   for (let i = 0; i < 8; i++) {
@@ -1129,6 +1144,11 @@ function tree(x, y, s) {
   }
   add(x, y, 9, 12, () => {
     if (Math.abs(x - p.x) < 47 && p.y < y && p.y > y - 105) g.globalAlpha = 0.4;
+    g.save();
+    if (x%3===0) {
+      g.translate(2*x,0);
+      g.scale(-1,1);
+    }
     g.drawImage(
       spr,
       x - 55 * z + Math.sin(t * 1.6 + x * 0.02) * 1.22,
@@ -1136,6 +1156,7 @@ function tree(x, y, s) {
       112 * z,
       116 * z,
     );
+    g.restore();
     g.globalAlpha = 1;
   });
 }
@@ -1264,6 +1285,16 @@ function hero(x, y, color, hair, walk, main) {
     "M-8 -5L-4 -8L-5 -5L0 -9L-1 -6L4 -8L1 -4L1 -6L-3 -4L-3 -6Z",
     "#fffde37a",
   );
+  if (color === "#387e83") {
+    shape("M-9 -2Q-16 2 -12 13L-6 7Z",hair,ink);
+    shape("M-6 -10Q-1 -9 -4 -5Q-9 -5 -6 -10Z","#fff9c4");
+  } else if (color === "#426996" || color === "#434354") {
+    shape("M-10 -5Q-8 -16 5 -12L10 -6L13 -4H-11Z",color,ink);
+    shape("M-9 -6H9L11 -4H-10Z","#eeba64");
+  } else if (color === "#bf3e42") {
+    shape("M-6 -9L-8 -14L-3 -11L0 -16L3 -11L8 -14L6 -9Z","#ffcd61",ink,.7);
+    ellipse(0,-12,1.2,1.6,"#67f7ed");
+  }
   if (robe) {
     ellipse(-8, -7, 3, 3, cream);
     ellipse(-8, -7, 1.8, 1.8, color);
@@ -1303,6 +1334,9 @@ const start = {
   mail: 0,
   caveQuest: 0,
   inCave: false,
+  coast: false,
+  beacon: false,
+  visits: {},
 };
 let p = structuredClone(start),
   saved = true,
@@ -1579,6 +1613,15 @@ const people = [
   ["Léo", 477, 556, "#558953", "#47374e", "O rio corta o vale de norte a sul."],
 ].map(([name, x, y, c, h, msg]) => ({ name, x, y, c, h, msg }));
 
+const residentIds = ["mira","luna","teo","ada","ivo","nina","breno","leo"];
+people.forEach((a,i)=>a.id=residentIds[i]);
+if (!p.visits || typeof p.visits!=="object" || Array.isArray(p.visits)) p.visits={};
+function remember(a) {
+  const n = p.visits[a.id];
+  p.visits[a.id] = Number.isSafeInteger(n) && n>0 ? Math.min(9999,n+1) : 1;
+  return p.visits[a.id];
+}
+
 const routes = [
   [2, 165, 292, 164, 352],
   [3, 480, 289, 473, 352],
@@ -1589,6 +1632,10 @@ const routes = [
 ];
 function routines() {
   for (let [i, x, y, b, c] of routes) {
+    // A posição deriva da hora salva. Fora da câmera a simulação é mais espaçada.
+    if ((p.coast || room || p.inCave || Math.abs(p.x-x)>550) &&
+        people[i].lastHour===Math.floor(p.time*4)) continue;
+    people[i].lastHour=Math.floor(p.time*4);
     let a = people[i],
       k = (1 - dark()) * clamp(0.5 + Math.sin(p.time * 3 + i) * 0.75, 0, 1);
     a.walk = k > 0 && k < 1;
@@ -1623,6 +1670,8 @@ const quest = () =>
   ][p.q];
 function interact() {
   if (paused()) return;
+  if (p.coast) return coastAction();
+  if (coastalGate()) return crossCoast(true);
   if (p.inCave) {
     if (p.caveQuest === 2) return relocate(320, 330);
     if (atExit()) relocate(1140, 350);
@@ -1632,6 +1681,7 @@ function interact() {
   if (room) return p.y < 342 && Math.abs(p.x - 320) < 48 ? service() : leave();
   if (door) return enter(door);
   if (!near) return;
+  const encounters = remember(near);
   if (near === people[0]) {
     if (p.q === 4) return chapter();
     if (!p.q)
@@ -1677,7 +1727,9 @@ function interact() {
   if (near === people[1])
     return dialog(
       "Luna • Curandeira",
-      "Eu vi a fenda também. Se formarmos um grupo, vou curar você durante as lutas.",
+      p.caveQuest===3 && !p.beacon
+        ? "A runa está brilhando. Vamos até o farol a oeste da praça? Eu posso curar você no caminho."
+        : "Eu vi a fenda também. Se formarmos um grupo, vou curar você durante as lutas.",
       [
         [
           "Formar grupo",
@@ -1689,7 +1741,8 @@ function interact() {
         ],
       ],
     );
-  dialog(near.name, near.msg);
+  dialog(near.name, encounters===1 ? near.msg :
+    (p.beacon ? "Eu vi as três luzes no mar! " : "Que bom ver você de novo. ") + near.msg);
 }
 
 const rank = () =>
@@ -1932,7 +1985,7 @@ function live(e) {
   return !p.dead.includes(e.id);
 }
 function attack(m) {
-  if (room || paused() || (m ? magic : cd) > 0) return;
+  if (p.coast || room || paused() || (m ? magic : cd) > 0) return;
   if (m) magic = 3;
   else cd = 0.39;
   let r = m ? 83 : 46;
@@ -2485,7 +2538,7 @@ function bag() {
 function guide(back) {
   dialog(
     "Vila de Elden · " + clock(),
-    "<strong>Norte</strong>　Forja · Guilda · Loja<br><strong>Sul</strong>　Pousada · Botica<br><strong>Leste</strong>　Ponte e bosque<br><br>" +
+    "<strong>Norte</strong>　Forja · Guilda · Loja<br><strong>Sul</strong>　Pousada · Botica<br><strong>Leste</strong>　Ponte e bosque<br><strong>Oeste</strong>　Costa de Lúmen<br><br>" +
       quest() +
       "<br>Ecos de cristal · " +
       [
@@ -2509,6 +2562,11 @@ function guide(back) {
 }
 
 function showAction() {
+  if (coastalGate()) {
+    $("use").hidden=false;
+    $("use").textContent="Costa de Lúmen";
+    return;
+  }
   if (atGate()) {
     $("use").hidden = false;
     $("use").textContent =
@@ -2523,6 +2581,152 @@ function showAction() {
 $("task").onclick = () => (door || atGate() ? interact() : guide());
 $("bag").onclick = bag;
 $("use").onclick = interact;
+
+// mundo-farol.js
+// O setor costeiro usa uma única camada estática descartável em resolução 2×.
+const coastalGate = () => !room && !p.inCave && !p.coast && p.x < 72 && Math.abs(p.y-340)<43;
+const atBeacon = () => Math.hypot(p.x-180,p.y-315)<65;
+let coastLayer = null;
+function crossCoast(entering) {
+  const old = [p.coast,p.x,p.y];
+  p.coast=entering;
+  p.x=entering?852:80;
+  p.y=345;
+  if (!save()) {
+    [p.coast,p.x,p.y]=old;
+    return say("Travessia cancelada • Falha ao salvar");
+  }
+  resetInput();
+  dashTime=0;
+  fx=[];
+  near=door=null;
+  ally={x:p.x-20,y:p.y};
+  if (!entering) coastLayer=null;
+  say(entering?"Costa de Lúmen • Siga para oeste":"Elden • Praça a leste");
+}
+function coastAction() {
+  if (p.x>865) return crossCoast(false);
+  if (!atBeacon()) return;
+  if (p.beacon) return dialog("Farol de Lúmen","Do outro lado do mar, três luzes respondem ao seu sinal.");
+  if (p.caveQuest!==3) return dialog("O farol adormecido","Há uma cavidade em forma de runa. Um eco vem das minas a leste de Elden.");
+  dialog(p.party?"Luna • A luz de volta":"A luz de volta",
+    p.party?"Eu via esse farol da janela quando era pequena. Se a runa acordar a chama, talvez alguém do outro lado responda.":"A runa vibra junto ao cristal apagado. Há uma inscrição no bronze. “Uma luz chama outra.”",
+    [["Acender o farol",()=>{
+      if (p.beacon || !p.coast || !atBeacon() || p.caveQuest!==3) return;
+      p.beacon=true;
+      say("Lúmen • Três luzes no horizonte");
+    }]]);
+}
+function coastStep(dt,x,y) {
+  p.x=clamp(p.x+x,80,905);
+  p.y=clamp(p.y+y,310,413);
+  $("use").hidden=p.x<=865 && !atBeacon();
+  $("use").textContent=p.x>865?"Voltar a Elden":p.beacon?"Observar o mar":"Examinar farol";
+  followCompanion(dt);
+  fx=fx.filter(f=>(f.life-=dt)>0);
+}
+function coastArt() {
+  let original=g, originalSeed=seed;
+  seed=927;
+  const layer=document.createElement("canvas");
+  layer.width=1920; layer.height=1080;
+  g=layer.getContext("2d"); g.scale(2,2);
+  const sky=g.createLinearGradient(0,0,0,215);
+  sky.addColorStop(0,"#293761"); sky.addColorStop(.56,"#a7759a"); sky.addColorStop(1,"#ffbe85");
+  g.fillStyle=sky; g.fillRect(0,0,960,218);
+  glow(310,169,120,"#ffca85b0");
+  ellipse(310,169,24,24,"#ffefbb");
+  for(let i=0;i<75;i++) ellipse(R(960),R(125),1,.7,"#fff2c59a");
+  for(let i=0;i<46;i++) ellipse(R(960),100+R(86),12+R(65),1+R(3),"#ffe2c04d");
+  for(let j=0;j<2;j++){
+    g.beginPath(); g.moveTo(0,220);
+    for(let x=0;x<=980;x+=20) g.lineTo(x,198+j*11-(12+R(35))*Math.abs(Math.cos(x/113+j)));
+    g.lineTo(980,222);g.closePath();g.fillStyle=j?"#544870":"#936484";g.fill();
+  }
+  g.fillStyle=fade(0,214,0,105,"#f19985","#245170"); g.fillRect(0,214,960,110);
+  for(let i=0;i<960;i++){
+    const x=R(960),y=214+R(86);
+    ellipse(x,y,1+R(14),.6,Math.abs(x-310)<(y-183)*.67?"#ffdfa7aa":"#e7c3e342");
+  }
+  shape("M0 328 Q140 244 322 296 T650 285 L960 215 V540 H0Z","#343450");
+  shape("M0 333 Q140 251 322 301 T650 290 L960 220 V540 H0Z",fade(0,292,0,200,"#66895c","#183b46"));
+  for(let i=0;i<36;i++){
+    const x=610+R(365),y=314-R(24),z=.55+rand()*.66;
+    g.drawImage(canopies[i%9],x-55*z,y-111*z,112*z,116*z);
+  }
+  for(let i=0;i<72;i++){
+    const x=R(960), y=318+R(94);
+    ellipse(x,y,8+R(44),3+R(9),pick(["#d7d55d26","#093d4933","#94c67f4a"]));
+  }
+  for(let x=0;x<=960;x+=3){
+    const y=353+8*Math.sin(x/74);
+    ellipse(x,y,9,21+R(4),"#b7775f");
+  }
+  for(let x=0;x<=960;x+=3){
+    const y=351+8*Math.sin(x/74);
+    ellipse(x,y,9,17+R(4),"#dcaa72");
+    if(R(4)===0) stone(x,y+R(24)-12,3+R(5),2+R(2),rand()*.55);
+  }
+  for(let i=0;i<1800;i++){
+    const x=R(960),y=315+R(202);
+    if(Math.abs(y-353-8*Math.sin(x/74))<22) ellipse(x,y,1+R(4),.9,"#8756414f");
+    else if(y>324 || x<240 || x>670) {
+      ellipse(x,y,.8,2+R(4),pick(["#9bbd72","#3b6753","#f5bd74"]),rand()-.5);
+      if(i%7===0) flower(x,y-4,pick(petals));
+    }
+  }
+  for(let x=10;x<980;x+=46){
+    box(x,427,5,26,"#503947");box(x,427,5,3,"#f8b063");
+    line(x,433,x+46,433,3,"#865347");
+  }
+  for(let i=0;i<26;i++) g.drawImage(canopies[i%9],i*41-40,457+R(45),112,116);
+  for(let i=0;i<95;i++){
+    const x=R(960),y=388+R(38);
+    tuft(x,y,3+R(6),grass);
+    if(i%2) flower(x,y-3,pick(petals));
+  }
+  for(let x of [57,93,255,279,650,700]) tuft(x,309,11,grass);
+  g.translate(180,311);
+  ellipse(9,0,56,10,"#18274088");
+  shape("M-37 0L-19 -119H19L37 0Z",fade(-33,0,65,0,"#716281","#ffda99"),ink,2);
+  shape("M-29 -48L-25 -74H25L29 -48Z","#b84343");
+  shape("M-10 0V-17Q0 -33 10 -17V0Z","#352f49",ink);
+  for(let i=0;i<42;i++){
+    let y=-R(102),x=R(34)-17;
+    box(x,y,3+R(6),1.5,"#4229432a");
+  }
+  for(let y of [-39,-89]) box(-4,y,8,13,"#3b3353");
+  shape("M-30 -119H30L23 -111H-23Z","#4a334a",ink);
+  shape("M-17 -120V-147H17V-120Z","#558393",ink,3);
+  for(let x of [-11,0,11]) box(x,-146,1.5,26,ink);
+  for(let x=-30;x<=30;x+=10) box(x,-129,1.4,11,ink);
+  box(-30,-129,61,1.3,ink);
+  shape("M-26 -146L0 -170L26 -146Z","#bc4949",ink,2);
+  box(-1,-180,2,13,cream);ellipse(0,-181,3,3,"#ffcd67");
+  g=original;seed=originalSeed;
+  return layer;
+}
+function drawCoast() {
+  coastLayer ??= coastArt();
+  const X=clamp(p.x-vw/2,0,960-vw),Y=clamp(p.y-vh*.79,0,540-vh);
+  g.save();g.translate(-X,-Y);
+  g.drawImage(coastLayer,0,0,960,540);
+  if(p.beacon){
+    const beam=fade(180,178,370,0,"#fff6af99","#fff6af00");
+    const y=180+Math.sin(t*.8)*31;
+    g.beginPath();g.moveTo(180,178);g.lineTo(560,y-40);g.lineTo(560,y+40);g.fillStyle=beam;g.fill();
+    glow(180,178,56,"#fff695");ellipse(180,178,10,10,"#fffad3");
+    for(const x of [251,277,300]) glow(x,208,8+Math.sin(t*3+x)*3,"#fff6ba");
+  }
+  for(let i=0;i<48;i++){
+    const x=(i*43+t*7)%930,y=220+i%7*8;
+    ellipse(x,y,5+Math.sin(t+i)*3,.65,"#ffe9c48c");
+  }
+  tag(875,301,"Elden →",cream);
+  if(p.party) hero(ally.x,ally.y,people[1].c,people[1].h,walk,false);
+  hero(p.x,p.y,blue,silver,walk,true);
+  g.restore();
+}
 
 // simulacao.js
 function update(dt) {
@@ -2540,6 +2744,7 @@ function update(dt) {
   p.time = (p.time + dt / 15) % 24;
   routines();
   let [sx, sy] = motion(dx * speed, dy * speed, dt);
+  if (p.coast) return coastStep(dt,sx,sy);
   if (p.inCave) return caveStep(dt, sx, sy);
   respawnEnemies(dt);
   if (room) {
@@ -2656,22 +2861,23 @@ function draw(ms) {
   if (!paused()) update(dt);
   let X = clamp(p.x - vw / 2, 0, W - vw),
     Y = clamp(p.y - vh * 0.65, 0, H - vh);
-  $("hit").hidden = $("spell").hidden = !!room;
-  $("dash").hidden = !!room;
+  $("hit").hidden = $("spell").hidden = !!room || p.coast;
+  $("dash").hidden = !!room || p.coast;
   $("dash").style.opacity = dashDelay > 0 ? 0.46 : 1;
   $("use").classList.toggle("portal", atGate() || p.inCave);
-  if (p.inCave) drawCave();
+  if (p.coast) drawCoast();
+  else if (p.inCave) drawCave();
   else if (room) interior();
   else {
     g.save();
     g.translate(-X, -Y);
     g.drawImage(ground, X * 3, Y * 3, vw * 3, vh * 3, X, Y, vw, vh);
-    for (let j = 0; j < 180; j++) {
+    if (X < 690 && X+vw > 560) for (let j = 0; j < 180; j++) {
       let y = Math.floor((j * 47 + t * 12) % H);
       if (y < 305 || y > 374)
         box(river(y) - 32 + ((j * 17) % 61), y, 3 + (j % 6), 1, "#d8ffffaa");
     }
-    for (let j = 0; j < 160; j++) {
+    if (X < 690 && X+vw > 560) for (let j = 0; j < 160; j++) {
       let y = j * 4.25;
       if (y < Y || y > Y + vh || (y > 305 && y < 375)) continue;
       let x = river(y),
@@ -2708,12 +2914,13 @@ function draw(ms) {
           0.35 * Math.sin(x * 0.06 + t * 2) + j * 0.35,
         );
     }
+
     if (X + vw > 1130) caveGate();
     let sprites = props.filter(
-      (o) => Math.abs(o.x - p.x) < vw + 60 && o.y > Y - 6 && o.y < Y + vh + 110,
+      (o) => o.x > X-128 && o.x < X+vw+128 && o.y > Y - 6 && o.y < Y + vh + 110,
     );
     for (let a of people) {
-      if (a === people[1] && p.party) continue;
+      if ((a === people[1] && p.party) || a.x<X-42 || a.x>X+vw+42 || a.y<Y || a.y>Y+vh+60) continue;
       sprites.push({
         y: a.y,
         draw: () => {
@@ -2730,7 +2937,7 @@ function draw(ms) {
         draw: () => hero(ally.x, ally.y, people[1].c, people[1].h, walk, false),
       });
     for (let e of enemies)
-      if (live(e) && (!e.boss || p.q >= 2))
+      if (live(e) && (!e.boss || p.q >= 2) && e.x>X-65 && e.x<X+vw+65 && e.y>Y-60 && e.y<Y+vh+80)
         sprites.push({ y: e.y, draw: () => slime(e) });
     sprites.push({
       y: p.y,
@@ -2744,6 +2951,7 @@ function draw(ms) {
       },
     });
     sprites.sort((a, b) => a.y - b.y).forEach((o) => o.draw());
+    if (X < 36) tag(68,317,"← Lúmen",cream);
     for (let f of fx) {
       g.beginPath();
       g.arc(
@@ -2838,6 +3046,8 @@ function draw(ms) {
         atGate() ? "Entre na mina" : "Além da ponte →",
         "Leve o núcleo a Mira",
       ][p.caveQuest];
+  if(p.coast) label="<small>COSTA DE LÚMEN</small>"+(p.beacon?"Farol aceso • Elden →":"← Farol de Lúmen");
+  else if(!room && !p.inCave && p.caveQuest===3 && !p.beacon && !door) label="<small>A LUZ DE VOLTA</small>← Costa de Lúmen";
   if (old !== label) {
     $("task").innerHTML = old = label;
   }
@@ -3269,6 +3479,14 @@ function hitCave(m, r) {
     if (e.hp <= 0 || dist(p, e) > r + (e.boss ? 14 : 6)) continue;
     e.hp -= m ? 28 + p.lv * 4 : dmg();
     e.flash = 0.14;
+    if (e.boss && e.hp>0 && e.hp<=e.life/2 && !e.awake) {
+      e.awake=true;
+      e.windup=.92;
+      e.cd=.6;
+      e.warn=0;
+      e.radius=82;
+      say("Golem desperto • Esquive para fora do círculo");
+    }
     if (e.hp > 0) continue;
 
     const xp = e.boss ? 90 : 30;
@@ -3305,7 +3523,7 @@ function tickCaveEnemies(dt) {
       e.warn -= dt;
       if (e.warn <= 0) {
         e.impact = 0.2;
-        e.cd = e.boss ? 1.25 : 0.92;
+        e.cd = e.awake ? .95 : e.boss ? 1.25 : .92;
         if (d < e.radius) {
           p.hp -= Math.max(1, (e.boss ? 43 : 16) - 3 * p.armor);
           if (p.hp <= 0) return caveLost();
@@ -3358,7 +3576,7 @@ function drawCaveEnemies() {
     tag(
       e.x,
       y,
-      e.boss ? "Golem de cristal • Nv. 7" : "Lobo • Nv. 4",
+      e.awake ? "Golem desperto • II" : e.boss ? "Golem de cristal • Nv. 7" : "Lobo • Nv. 4",
       e.warn > 0 ? "#ffbc86" : "#ddf7ff",
     );
     box(e.x - w / 2, y + 3, w, 4, ink);
@@ -3402,7 +3620,7 @@ function drawCaveWolf(e) {
 function drawCrystalGolem(e) {
   const raised = e.warn > 0 ? 1 - e.warn / e.windup : 0;
   const rock = e.flash > 0 ? "#fff6df" : "#514976";
-  const gem = e.warn > 0 ? "#ff6658" : "#3ed6f3";
+  const gem = e.warn > 0 ? "#ff6658" : e.awake ? "#ffb542" : "#3ed6f3";
   ellipse(0, 0, 33, 8, "#0a12288e");
   for (const side of [-1, 1]) {
     g.save();
@@ -3487,6 +3705,8 @@ function relocate(x, y, inCave = false) {
   room = door = near = null;
   resetInput();
   fx = [];
+  p.coast=false;
+  coastLayer=null;
   p.inCave = inCave;
   p.x = x;
   p.y = y;
@@ -3556,7 +3776,7 @@ let dashTime = 0,
   direction = [1, 0],
   dashVector = [1, 0];
 function dash() {
-  if (room || paused() || dashDelay > 0) return;
+  if (p.coast || room || paused() || dashDelay > 0) return;
   dashDelay = 2.4;
   dashTime = 0.18;
   dashVector = null;
@@ -3577,7 +3797,8 @@ if (p.inCave) resetCaveEnemies();
 
 // inicio.js
 let offline = "Online";
-if ("serviceWorker" in navigator)
+if (location.protocol === "file:") offline = "Arquivo local";
+else if ("serviceWorker" in navigator)
   navigator.serviceWorker
     .register("./sw.js")
     .then(() => navigator.serviceWorker.ready)

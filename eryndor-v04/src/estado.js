@@ -21,6 +21,9 @@ const start = {
   mail: 0,
   caveQuest: 0,
   inCave: false,
+  coast: false,
+  beacon: false,
+  visits: {},
 };
 let p = structuredClone(start),
   saved = true,

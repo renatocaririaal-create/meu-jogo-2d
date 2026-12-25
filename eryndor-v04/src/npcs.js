@@ -37,6 +37,15 @@ const people = [
   ["Léo", 477, 556, "#558953", "#47374e", "O rio corta o vale de norte a sul."],
 ].map(([name, x, y, c, h, msg]) => ({ name, x, y, c, h, msg }));
 
+const residentIds = ["mira","luna","teo","ada","ivo","nina","breno","leo"];
+people.forEach((a,i)=>a.id=residentIds[i]);
+if (!p.visits || typeof p.visits!=="object" || Array.isArray(p.visits)) p.visits={};
+function remember(a) {
+  const n = p.visits[a.id];
+  p.visits[a.id] = Number.isSafeInteger(n) && n>0 ? Math.min(9999,n+1) : 1;
+  return p.visits[a.id];
+}
+
 const routes = [
   [2, 165, 292, 164, 352],
   [3, 480, 289, 473, 352],
@@ -47,6 +56,10 @@ const routes = [
 ];
 function routines() {
   for (let [i, x, y, b, c] of routes) {
+    // A posição deriva da hora salva. Fora da câmera a simulação é mais espaçada.
+    if ((p.coast || room || p.inCave || Math.abs(p.x-x)>550) &&
+        people[i].lastHour===Math.floor(p.time*4)) continue;
+    people[i].lastHour=Math.floor(p.time*4);
     let a = people[i],
       k = (1 - dark()) * clamp(0.5 + Math.sin(p.time * 3 + i) * 0.75, 0, 1);
     a.walk = k > 0 && k < 1;

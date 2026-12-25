@@ -21,7 +21,7 @@ function live(e) {
   return !p.dead.includes(e.id);
 }
 function attack(m) {
-  if (room || paused() || (m ? magic : cd) > 0) return;
+  if (p.coast || room || paused() || (m ? magic : cd) > 0) return;
   if (m) magic = 3;
   else cd = 0.39;
   let r = m ? 83 : 46;
