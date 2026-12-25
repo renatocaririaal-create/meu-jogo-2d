@@ -63,8 +63,8 @@ function interior() {
   g.scale(z, z);
   g.translate(-320, -326);
   let color = room.tone;
-  box(172, 220, 296, 216, "#101b29");
-  box(176, 222, 288, 208, "#623529");
+  box(172, 191, 296, 245, "#101b29");
+  box(176, 195, 288, 235, "#623529");
   for (let i = 0; i < 13; i++)
     for (let j = 0; j < 6; j++) {
       let x = 181 + j * 48,
@@ -73,11 +73,17 @@ function interior() {
       box(x, y, 46, 1, "#e3955d");
       box(x + 3, y + 5, 1, 1, wood);
     }
-  box(177, 225, 286, 54, "#deb078");
+  box(177, 199, 286, 80, "#deb078");
   for (let x of [177, 229, 277, 355, 402, 453]) {
-    box(x, 224, 10, 58, wood);
-    box(x, 224, 2, 57, "#c18047");
+    box(x, 199, 10, 83, wood);
+    box(x, 199, 2, 82, "#c18047");
   }
+  box(176,195,288,11,wood);
+  box(176,196,288,2,"#eeae68");
+  for(let x=184;x<460;x+=23)ellipse(x,201,1.1,1.1,cream);
+  box(273,198,94,24,ink);
+  box(275,200,90,20,color);
+  tag(320,214,room.name,cream);
   for (let x of [244, 369]) {
     box(x, 230, 28, 38, ink);
     for (let j = 0; j < 4; j++)
@@ -127,33 +133,9 @@ function interior() {
     glow(x + 3, 263, 28, "#ffe58fbb", "#ff9f3800");
   }
   tag(320, 238, room.host + " • " + room.verb, cream);
-  if (room.id === 1) {
-    box(185, 229, 38, 48, ink);
-    for (let j = 0; j < 7; j++)
-      ellipse(190 + j * 4, 263, 4, 7 + 6 * Math.sin(t * 4 + j), "#ff9c32");
-    glow(204, 260, 43, "#ff982acc", "#ff690000");
-  }
-  if (room.id === 3) {
-    box(183, 230, 40, 49, color);
-    box(185, 231, 36, 14, cream);
-    box(183, 251, 40, 3, "#ffdc86");
-  }
-  if (room.id === 0) {
-    box(182, 229, 42, 43, wood);
-    for (let i = 0; i < 4; i++)
-      box(186 + 18 * (i % 2), 232 + 18 * Math.floor(i / 2), 14, 16, cream);
-  }
-  if (room.id === 4 || room.id === 2)
-    for (let i = 0; i < 4; i++) {
-      ellipse(
-        191 + i * 8,
-        265,
-        4,
-        6,
-        ["#bf356a", "#328979", "#784593", "#add639"][i],
-      );
-      box(189 + i * 8, 255, 4, 6, cream);
-    }
+  furnishing(room.id,false,177,200,100);
+  furnishing(room.id,true,363,200,100);
+  workshopLight();
   box(293, 416, 54, 14, "#432a2b");
   tag(320, 426, "↓ Saída", cream);
   if (p.party) hero(224, 342, people[1].c, people[1].h, false, false);

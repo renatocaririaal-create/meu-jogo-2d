@@ -22,6 +22,10 @@ function slime(e) {
     g.strokeStyle = "#ffdfb4";
     g.stroke();
   }
+  if(!b&&woodland.naturalWidth){
+    const phase=e.warn>0?.58*(1-e.warn/.48):e.cd>.7?.58+.42*(.9-e.cd)/.2:-1;
+    woodlandFrame(e,false,phase);
+  }else{
   g.save();
   g.translate(x, y);
   g.scale(r / 11, h / 11);
@@ -58,6 +62,7 @@ function slime(e) {
     shape("M0 -25L2 -22L0 -19L-2 -22Z", "#e13962", "#fff3b9", 0.5);
   }
   g.restore();
+  }
   tag(
     x,
     y - r * 2 - (b ? 24 : 18),

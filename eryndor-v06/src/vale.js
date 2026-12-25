@@ -1,5 +1,5 @@
 // O vale usa a mesma partida. O equipamento vinculado não entra no estoque de venda.
-p.vale={zone:0, fair:0, victories:0, ring:false, sun:false, route:0, letter:0,
+p.vale={zone:0, fair:0, moss:0, victories:0, ring:false, sun:false, route:0, letter:0,
   steel:0, rune:0, days:0, ...p.vale};
 const valleyTowns=["Vila do Trevo","Cidade de Aster","Vila das Brumas","Cidade de Solária"];
 const vaults=["Cripta de Gelo","Templo Solar"];
@@ -151,18 +151,19 @@ function valeStep(dt,dx,dy){
   fx=fx.filter(f=>(f.life-=dt)>0);
   followCompanion(dt);
   for(const e of valeFoes){
+    e.walking=false;
     if(e.wind>0){
       e.wind-=dt;
       if(e.wind<=0){
         const hit=e.id===3?Math.abs(p.y-e.ty)<28:dist(p,{x:e.tx,y:e.ty})<e.radius;
         if(hit&&dashTime<=0){
-          p.hp-=Math.max(2,[10,23,15,34,14,24][e.id]-3*p.armor-(p.vale.route===2?4:0));
+          p.hp-=Math.max(2,[10,23,15,34,14,24,40][e.id]-3*p.armor-(p.vale.route===2?4:0));
           if(p.hp<=0){
             p.hp=max();valeMove(1,e.id>=4?2190:p.vale.zone===2?520:1470);
             say("Sena resgatou você");save();return;
           }
         }
-        e.wait=1.15;
+        e.wait=e.id===6?1.44:1.15;
       }
       continue;
     }
@@ -174,10 +175,15 @@ function valeStep(dt,dx,dy){
       continue;
     }
     if(d>230)continue;
-    if(d<(e.id===5?49:e.id%2?115:38)&&e.wait<=0){
+    if(e.id===6&&d<83&&e.wait<=0){
+      const rage=e.hp<=e.max/2;
+      e.tx=p.x;e.ty=p.y;e.radius=rage?62:44;
+      e.wind=e.delay=rage?.94:1.2;
+    }else if(d<(e.id===5?49:e.id%2?115:38)&&e.wait<=0){
       e.tx=p.x;e.ty=p.y;e.radius=e.id===1?48:33;e.wind=e.id%2?.95:.65;
     }else if(d>26){
-      const k=dt*(e.id%2?34:53)/d;
+      e.walking=true;
+      const k=dt*(e.id===6?32:e.id%2?34:53)/d;
       e.x+=(p.x-e.x)*k;e.y+=(p.y-e.y)*k;
     }
   }
@@ -190,7 +196,7 @@ function hitVale(m,r){
     p.vale.victories|=1<<e.id;
     if(e.id===1)p.vale.ring=true;
     if(e.id===3)p.vale.sun=true;
-    grantXP(e.id%2?60:20,e.id+4);
+    grantXP(e.id===6?85:e.id%2?60:20,e.id+4);
     if(e.id>=4)say(e.name+" vencido • "+fairGoal());
     else say(["Morcego vencido","Anel da Geada equipado","Escorpião vencido","Sol de Aster equipado"][e.id]+" • +1 talento");
     save();

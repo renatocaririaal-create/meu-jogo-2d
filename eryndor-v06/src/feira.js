@@ -19,7 +19,12 @@ function fairCredits(){
     'Goblin e cogumelo • SpriteCanvas, CC0. Quadros adaptados para o combate.',[],valeMenu);
 }
 function fairGoal(){
-  if(p.vale.fair===2)return "Frasco Estelar equipado ✓";
+  if(p.vale.fair===2){
+    if(p.vale.moss===2)return "Caravana protegida ✓";
+    if(hasWin(6))return "← Recompensa • Bram 2000";
+    if(p.vale.moss===1)return "Ancião de Musgo → 2810";
+    return "Caçada • Bram 2000";
+  }
   if(!p.vale.fair)return "Fale com Tova • 2380 →";
   if(hasWin(4)&&hasWin(5))return "← Volte a Tova • 2380";
   return hasWin(4)?"Goblin → 2990": "Cogumelo → 2660";
@@ -44,7 +49,25 @@ function tradeFair(r){
   let line;
   if(r.vendor===0){
     line="Minha carroça veio pelo leste. Dois bichos bloquearam a estrada. Tova está à procura de ajuda. Siga à direita, depois da botica.";
-    if(a.fair===2)line="O caminho está livre. Hoje os tecidos de Solária chegaram antes do sol!";
+    if(a.fair===2){
+      if(a.moss===2)line="O Ancião voltou a dormir. A estrada está segura outra vez.";
+      else if(hasWin(6)){
+        line="A caravana atravessou o bosque. Aqui estão suas 90 moedas.";
+        actions.push(["Receber 90 moedas",()=>{
+          if(a.moss!==1||!hasWin(6))return;
+          a.moss=2;p.gold+=90;
+          return ()=>say("Caravana protegida • +90 moedas");
+        }]);
+      }else if(a.moss===1)line="Procure o Ancião na trilha, em 2810. Quando ele erguer os braços, saia da marca vermelha.";
+      else{
+        line="O Ancião de Musgo despertou na trilha. Afaste-o da caravana por 90 moedas. Quando ele perder metade da vida, os golpes vão atingir uma área maior!";
+        actions.push(["Aceitar caçada",()=>{
+          if(a.moss||a.fair!==2)return;
+          a.moss=1;
+          return ()=>{resetVault();say("Ancião de Musgo • 2810 →")};
+        }]);
+      }
+    }
   }else if(r.vendor===1){
     line="A botica abre até de madrugada. Uma poção recupera "+(a.fair===2?75:50)+" de vida.<br>Moedas • "+p.gold+" · Poções • "+p.pots;
     actions.push(["Comprar poção • 8",()=>purchase(8,()=>p.pots++)]);
@@ -102,6 +125,10 @@ function drawMarketPeople(){
   }
 }
 function fairEnemies(){
+  if(p.vale.fair===2&&p.vale.moss===1&&!hasWin(6)){
+    const hp=300+Math.min(24,p.lv)*16;
+    return [{id:6,x:2810,home:2810,y:340,hp,max:hp,name:"Ancião de Musgo",wind:0,wait:.65}];
+  }
   if(p.vale.fair!==1)return [];
   return [4,5].filter(id=>!hasWin(id)).map(id=>{
     const hp=(id===4?94:162)+Math.min(p.lv,24)*(id===4?5:8);

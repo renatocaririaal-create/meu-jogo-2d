@@ -41,6 +41,7 @@ function draw(ms) {
     g.save();
     g.translate(-X, -Y);
     g.drawImage(ground, X * 3, Y * 3, vw * 3, vh * 3, X, Y, vw, vh);
+    if(X<565)eldenWindows();
     if (X < 690 && X+vw > 560) for (let j = 0; j < 180; j++) {
       let y = Math.floor((j * 47 + t * 12) % H);
       if (y < 305 || y > 374)

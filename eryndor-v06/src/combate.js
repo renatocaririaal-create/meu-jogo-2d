@@ -59,6 +59,7 @@ function respawnEnemies(dt) {
 function updateEnemies(dt) {
   for (let e of enemies) {
     if (!live(e)) continue;
+    e.walking=false;
     e.cd -= dt;
     e.flash -= dt;
     if (e.boss && p.q !== 2) continue;
@@ -87,6 +88,7 @@ function updateEnemies(dt) {
           1,
           (dt * (e.boss ? 39 : 31)) / Math.max(1, dist(e, target)),
         );
+      e.walking=dist(e,target)>1;
       e.x += (target.x - e.x) * k;
       e.y += (target.y - e.y) * k;
     }

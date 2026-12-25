@@ -160,6 +160,7 @@ function valeMonster(e){
     if(e.id===3)box(0,e.ty-28,930,56,"#ff503b91");
     else ellipse(e.tx,e.ty,e.radius,e.radius,"#fe454775");
   }
+  if(e.id===6)return mossGuardian(e);
   if(e.id>=4&&marketLoaded)return fairMonster(e);
   g.save();g.translate(e.x,e.y);
   ellipse(0,0,19,5,shade);
@@ -201,6 +202,13 @@ function drawVale(){
   g.fillStyle="#132638";g.fillRect(0,0,vw,vh);
   g.translate(-clamp(p.x-vw/2,0,Math.max(0,valeLayer.width/2-vw)), -clamp(p.y-vh*.62,0,Math.max(0,560-vh)));
   g.drawImage(valeLayer,0,0,valeLayer.width/2,560);
+  if(cave){
+    ellipse(232,242,43,7,shade);
+    ellipse(561,242,44,7,shade);
+    furnishing(5,false,192,160,91);
+    furnishing(5,true,515,154,98);
+    glow(582,215,31+Math.sin(t*8),"#ffb34593");
+  }
   if(!cave){
     drawMarketPeople();
     if(forestReady)campLight();else tag(campSite,270,"Acampamento",cream);

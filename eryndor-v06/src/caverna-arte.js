@@ -247,6 +247,9 @@ function caveFloor() {
   }
   g.save();
   g.drawImage(caveFloor.layer, 0, 0, 950, 540);
+  furnishing(5,false,130,108,92);
+  furnishing(5,true,560,104,94);
+  glow(626,164,30+2*Math.sin(t*7),"#ffb54387");
   for (const [x, y] of [
     [44, 178],
     [246, 157],

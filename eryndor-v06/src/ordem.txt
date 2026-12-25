@@ -30,4 +30,5 @@ vale.js
 vale-arte.js
 vale-paisagem.js
 feira.js
+elden-arte.js
 inicio.js
