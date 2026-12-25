@@ -1657,6 +1657,7 @@ function interact() {
           [
             "Receber 100 moedas",
             () => {
+              if (p.q !== 3 || !quantity("Badalo de cristal")) return say("Confira o badalo de cristal");
               p.q = 4;
               p.gold += 100;
               p.hp = max();
@@ -1718,6 +1719,7 @@ function ranking() {
       )
       .join("<br>"),
     [["Missões", guild]],
+    guild,
   );
 }
 function guild() {
@@ -1734,6 +1736,8 @@ function guild() {
     opts.push([
       "Receber 45 moedas",
       () => {
+        if (p.job !== 2 || p.count < 3 || !Number.isSafeInteger(p.count))
+          return say("A patrulha exige três slimes");
         p.job = 3;
         p.gold += 45;
         say("Patrulha concluída");
@@ -1751,6 +1755,7 @@ function guild() {
     opts.push([
       "Receber 35 moedas",
       () => {
+        if (p.mail !== 2) return say("Entrega indisponível");
         p.mail = 3;
         p.gold += 35;
         say("Entrega concluída");
@@ -1844,6 +1849,7 @@ function service() {
         opts.push([
           "Entregar ervas",
           () => {
+            if (p.mail !== 1) return;
             p.mail = 2;
             p.pots++;
             say("Noa agradece! Volte à guilda.");
@@ -1881,6 +1887,7 @@ function gear() {
       tile(armors[p.armor], "Defesa " + p.armor * 3) +
       "</span>Visite a forja para obter novas peças.",
     opts,
+    bag,
   );
 }
 
@@ -2360,7 +2367,7 @@ function resetInput() {
   v = [0, 0];
   $("knob").style.transform = "";
 }
-function dialog(name, msg, actions = []) {
+function dialog(name, msg, actions = [], back = () => {}) {
   resetInput();
   $("modal").hidden = false;
   $("card").className = "";
@@ -2371,7 +2378,7 @@ function dialog(name, msg, actions = []) {
     "</h2><p>" +
     msg +
     "</p>";
-  for (let [label, cb] of [...actions, ["Voltar", () => {}]]) {
+  for (let [label, cb] of [...actions, ["Voltar", back]]) {
     let el = document.createElement("button");
     el.textContent = label;
     const item = [...weapons, ...armors, "Poção"].find(
@@ -2386,8 +2393,19 @@ function dialog(name, msg, actions = []) {
       if (!el.isConnected || !paused() || el.disabled) return;
       el.disabled = true;
       $("modal").hidden = true;
-      cb();
-      save();
+      // Cada opção é consumida uma vez. Reverta também o inventário aninhado.
+      const before = structuredClone(p);
+      const previousRoom = room;
+      const previousAlly = { ...ally };
+      const afterSave = cb();
+      if (save()) {
+        if (typeof afterSave === "function") afterSave();
+      } else if (JSON.stringify(before) !== JSON.stringify(p)) {
+        p = before;
+        room = previousRoom;
+        ally = previousAlly;
+        say("Ação cancelada • Falha ao salvar");
+      }
     };
     $("card").append(el);
   }
@@ -2396,7 +2414,7 @@ function dialog(name, msg, actions = []) {
 function bag() {
   let opts = [
     ["Equipamento", gear],
-    ["Mapa e missões", guide],
+    ["Mapa e missões", () => guide(bag)],
   ];
   if (p.pots)
     opts.push([
@@ -2427,11 +2445,11 @@ function bag() {
               () => {
                 room = null;
                 p = structuredClone(start);
-                save();
-                location.reload();
+                return () => location.reload();
               },
             ],
           ],
+          bag,
         ),
     ],
   );
@@ -2464,7 +2482,7 @@ function bag() {
   controls.append(...card.querySelectorAll("button"));
   card.append(controls);
 }
-function guide() {
+function guide(back) {
   dialog(
     "Vila de Elden · " + clock(),
     "<strong>Norte</strong>　Forja · Guilda · Loja<br><strong>Sul</strong>　Pousada · Botica<br><strong>Leste</strong>　Ponte e bosque<br><br>" +
@@ -2485,7 +2503,8 @@ function guide() {
         p.mail
       ] +
       "<br><br>Aproxime-se das portas e toque em Entrar. No PC use WASD, E para interagir, espaço para atacar, Shift para esquivar, Q para magia e B para a mochila.",
-    [["Mochila", bag]],
+    back ? [] : [["Mochila", bag]],
+    back,
   );
 }
 
@@ -3427,6 +3446,7 @@ function chapter() {
         [
           "Aceitar • Ecos de cristal",
           () => {
+            if (p.q !== 4 || p.caveQuest !== 0) return;
             p.caveQuest = 1;
             p.hp = max();
             p.pots += 2;
@@ -3444,6 +3464,8 @@ function chapter() {
         [
           "Receber 120 moedas e runa",
           () => {
+            if (p.q !== 4 || p.caveQuest !== 2 || !quantity("Núcleo de cristal"))
+              return say("Confira o núcleo de cristal");
             p.caveQuest = 3;
             p.gold += 120;
             p.items["Runa do eco"] = 1;

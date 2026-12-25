@@ -13,7 +13,7 @@ function resetInput() {
   v = [0, 0];
   $("knob").style.transform = "";
 }
-function dialog(name, msg, actions = []) {
+function dialog(name, msg, actions = [], back = () => {}) {
   resetInput();
   $("modal").hidden = false;
   $("card").className = "";
@@ -24,7 +24,7 @@ function dialog(name, msg, actions = []) {
     "</h2><p>" +
     msg +
     "</p>";
-  for (let [label, cb] of [...actions, ["Voltar", () => {}]]) {
+  for (let [label, cb] of [...actions, ["Voltar", back]]) {
     let el = document.createElement("button");
     el.textContent = label;
     const item = [...weapons, ...armors, "Poção"].find(
@@ -39,8 +39,19 @@ function dialog(name, msg, actions = []) {
       if (!el.isConnected || !paused() || el.disabled) return;
       el.disabled = true;
       $("modal").hidden = true;
-      cb();
-      save();
+      // Cada opção é consumida uma vez. Reverta também o inventário aninhado.
+      const before = structuredClone(p);
+      const previousRoom = room;
+      const previousAlly = { ...ally };
+      const afterSave = cb();
+      if (save()) {
+        if (typeof afterSave === "function") afterSave();
+      } else if (JSON.stringify(before) !== JSON.stringify(p)) {
+        p = before;
+        room = previousRoom;
+        ally = previousAlly;
+        say("Ação cancelada • Falha ao salvar");
+      }
     };
     $("card").append(el);
   }
@@ -49,7 +60,7 @@ function dialog(name, msg, actions = []) {
 function bag() {
   let opts = [
     ["Equipamento", gear],
-    ["Mapa e missões", guide],
+    ["Mapa e missões", () => guide(bag)],
   ];
   if (p.pots)
     opts.push([
@@ -80,11 +91,11 @@ function bag() {
               () => {
                 room = null;
                 p = structuredClone(start);
-                save();
-                location.reload();
+                return () => location.reload();
               },
             ],
           ],
+          bag,
         ),
     ],
   );
@@ -117,7 +128,7 @@ function bag() {
   controls.append(...card.querySelectorAll("button"));
   card.append(controls);
 }
-function guide() {
+function guide(back) {
   dialog(
     "Vila de Elden · " + clock(),
     "<strong>Norte</strong>　Forja · Guilda · Loja<br><strong>Sul</strong>　Pousada · Botica<br><strong>Leste</strong>　Ponte e bosque<br><br>" +
@@ -138,7 +149,8 @@ function guide() {
         p.mail
       ] +
       "<br><br>Aproxime-se das portas e toque em Entrar. No PC use WASD, E para interagir, espaço para atacar, Shift para esquivar, Q para magia e B para a mochila.",
-    [["Mochila", bag]],
+    back ? [] : [["Mochila", bag]],
+    back,
   );
 }
 

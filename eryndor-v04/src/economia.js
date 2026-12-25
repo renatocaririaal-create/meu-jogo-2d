@@ -54,6 +54,7 @@ function service() {
         opts.push([
           "Entregar ervas",
           () => {
+            if (p.mail !== 1) return;
             p.mail = 2;
             p.pots++;
             say("Noa agradece! Volte à guilda.");
@@ -91,6 +92,7 @@ function gear() {
       tile(armors[p.armor], "Defesa " + p.armor * 3) +
       "</span>Visite a forja para obter novas peças.",
     opts,
+    bag,
   );
 }
 

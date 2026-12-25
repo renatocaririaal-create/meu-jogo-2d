@@ -39,6 +39,10 @@ def verify(browser,url,w,h):
     a.screenshot(path=f'/tmp/sold{w}.png')
     a.get_by_role('button',name='Voltar',exact=True).tap()
     a.locator('#bag').tap()
+    for label in ["Equipamento", "Mapa e missões", "Recomeçar"]:
+        a.get_by_role("button",name=label,exact=True).tap()
+        a.get_by_role("button",name="Voltar",exact=True).tap()
+        expect(a.locator("#card h2")).to_contain_text("Mochila")
     a.screenshot(path=f'/tmp/bag{w}.png')
     assert a.locator('.inventory .item-icon').count()>=4
     assert a.evaluate("p.gold===57 && Object.keys(p.items).length===1 && p.items['Runa do eco']===1")

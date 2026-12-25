@@ -30,9 +30,10 @@ Em outro terminal, na mesma pasta
 
 ```sh
 python qa/persistencia.py http://127.0.0.1:8000/
+python qa/transacoes.py http://127.0.0.1:8000/
 python qa/loja.py http://127.0.0.1:8000/
 python qa/smoke.py http://127.0.0.1:8000/
 python qa/realroute.py http://127.0.0.1:8000/
 ```
 
-Os três primeiros testes usam cenários preparados. O último percorre a missão do sino a pé. A mina, a volta ao portal e o iPhone físico exigem validações adicionais.
+Os quatro primeiros testes usam cenários preparados. O último começa em uma partida nova e usa teclado e toque para completar o sino, entrar, sair e reentrar na mina, derrotar os lobos e o golem e voltar pelo diálogo do jogo. A segunda missão roda offline. A simulação de toque no Chromium não substitui o teste em iPhone físico.

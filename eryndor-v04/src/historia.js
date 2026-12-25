@@ -42,6 +42,7 @@ function interact() {
           [
             "Receber 100 moedas",
             () => {
+              if (p.q !== 3 || !quantity("Badalo de cristal")) return say("Confira o badalo de cristal");
               p.q = 4;
               p.gold += 100;
               p.hp = max();
@@ -103,6 +104,7 @@ function ranking() {
       )
       .join("<br>"),
     [["Missões", guild]],
+    guild,
   );
 }
 function guild() {
@@ -119,6 +121,8 @@ function guild() {
     opts.push([
       "Receber 45 moedas",
       () => {
+        if (p.job !== 2 || p.count < 3 || !Number.isSafeInteger(p.count))
+          return say("A patrulha exige três slimes");
         p.job = 3;
         p.gold += 45;
         say("Patrulha concluída");
@@ -136,6 +140,7 @@ function guild() {
     opts.push([
       "Receber 35 moedas",
       () => {
+        if (p.mail !== 2) return say("Entrega indisponível");
         p.mail = 3;
         p.gold += 35;
         say("Entrega concluída");

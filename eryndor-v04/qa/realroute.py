@@ -76,6 +76,46 @@ def run(context, url):
         page.locator("#bag").tap()
         expect(card).to_contain_text("196 moedas")
         expect(card).to_contain_text("Rank E")
+        choice("Voltar")
+        expect(use).to_contain_text("Mira")
+        use.tap()
+        choice("Aceitar • Ecos de cristal")
+        walk("s", "p.y >= 347")
+        keys.down("Space")
+        try:
+            walk("d", "p.x >= 1180")
+        finally:
+            keys.up("Space")
+        expect(use).to_contain_text("Entrar na mina")
+        use.tap()
+        page.wait_for_function("p.inCave")
+        print("Portal alcançado a pé, mina offline", flush=True)
+        walk("a", "p.x <= 104")
+        expect(use).to_contain_text("Sair da mina")
+        use.tap()
+        page.wait_for_function("!p.inCave")
+        walk("d", "p.x >= 1180")
+        expect(use).to_contain_text("Entrar na mina")
+        use.tap()
+        page.wait_for_function("p.inCave")
+        starting = page.evaluate("p.gold")
+        keys.down("Space")
+        try:
+            for i, x in enumerate([225, 383, 520, 757]):
+                walk("d", f"p.x >= {x}")
+                keys.press("q")
+                page.wait_for_function(f"caveEnemies[{i}].hp <= 0", timeout=15000)
+        finally:
+            keys.up("Space")
+        choice("Voltar a Elden")
+        expect(use).to_contain_text("Mira")
+        use.tap()
+        choice("Receber 120 moedas e runa")
+        response = page.reload()
+        assert response and response.from_service_worker
+        final = page.evaluate("[p.gold,p.caveQuest,quantity('Runa do eco'),quantity('Núcleo de cristal'),p.inCave]")
+        assert final == [starting + 3*14 + 85 + 120, 3, 1, 1, False], final
+        print("Mina, retorno pelo diálogo do jogo e recarga offline", starting, final)
         assert not errors, errors
         print("OK — recompensa, rank E e recarga offline")
     except Exception:

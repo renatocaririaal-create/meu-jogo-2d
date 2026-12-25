@@ -10,6 +10,7 @@ function chapter() {
         [
           "Aceitar • Ecos de cristal",
           () => {
+            if (p.q !== 4 || p.caveQuest !== 0) return;
             p.caveQuest = 1;
             p.hp = max();
             p.pots += 2;
@@ -27,6 +28,8 @@ function chapter() {
         [
           "Receber 120 moedas e runa",
           () => {
+            if (p.q !== 4 || p.caveQuest !== 2 || !quantity("Núcleo de cristal"))
+              return say("Confira o núcleo de cristal");
             p.caveQuest = 3;
             p.gold += 120;
             p.items["Runa do eco"] = 1;
