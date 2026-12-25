@@ -1,0 +1,162 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Eryndor • O sino de Elden</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}body{margin:0;background:#102733;color:#fff5d9;font: bold 14px system-ui;overflow:hidden}#map{position:fixed;width:100%;height:100%;image-rendering:pixelated}#hud{position:fixed;inset:max(12px,env(safe-area-inset-top)) max(15px,env(safe-area-inset-right)) max(13px,env(safe-area-inset-bottom)) max(15px,env(safe-area-inset-left));pointer-events:none}
+button,.panel,article{color:inherit;background:linear-gradient(150deg,#273b46f5,#101c2bfd);border:1px solid #e4bc71;box-shadow:0 3px 0 #131a26aa,inset 0 0 0 3px #0f1d29aa,0 4px 12px #13263555;border-radius:12px;padding:10px;pointer-events:auto;font:inherit;cursor:pointer}button:active{filter:brightness(1.45)}button svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#stats{display:flex;align-items:center;gap:9px;width:196px;padding:6px 11px 7px 6px}#face{image-rendering:pixelated;background:#557f84;border-radius:8px;width:44px;height:44px;border:1px solid #ffd387}#bars{flex:1}b,small{color:#ffda8d}b{float:right}i{display:block;height:9px;border-radius:4px;background:#0c1826;margin-top:4px;overflow:hidden}u{display:block;height:100%;background:linear-gradient(#ff9780,#e4524c)}#xp{background:#5bdad1}#bag{position:absolute;right:0;top:0;width:50px;height:50px}#task{position:absolute;top:0;left:50%;transform:translateX(-50%);text-align:center;padding:7px 18px;white-space:nowrap}small{display:block;font-size:10px;letter-spacing:1.6px;text-transform:uppercase;margin-bottom:3px}#stick{position:absolute;bottom:10px;left:8px;width:116px;height:116px;border-radius:100%;border:2px solid #fff7cf87;background:#10243766;pointer-events:auto;display:grid;place-items:center;box-shadow:inset 0 0 0 8px #10243733}#knob{width:50px;height:50px;border-radius:100%;border:2px solid #fff0c8;background:#233e51bb;box-shadow:0 4px 5px #14202c88}#hit,#spell,#use{position:absolute;right:6px;bottom:10px;border-radius:100%;width:78px;height:78px;border:3px solid #ffe3a3;background:linear-gradient(#bb6036,#842e28);padding:15px}#spell{right:94px;width:56px;height:56px;background:linear-gradient(#3f9fba,#2e437e);padding:9px}#use{bottom:102px;right:12px;width:auto;border-radius:24px;height:44px;background:#154e49;padding:0 17px;border-width:2px}#toast{position:absolute;bottom:15%;left:50%;transform:translateX(-50%);text-align:center;text-shadow:1px 2px 2px black;background:#102232d9;padding:8px 15px;border-radius:20px}#toast:empty,[hidden]{display:none!important}
+#modal{position:fixed;inset:0;background:#07182488;display:grid;place-items:center}article{width:min(390px,92vw);padding:22px;max-height:92dvh;overflow:auto;touch-action:pan-y;cursor:auto}h2{font: bold 26px Georgia;margin:7px 0}p{line-height:1.5;font-weight:500}article button{margin:4px 7px 4px 0;background:#26635c;padding:12px 17px}article button+button{background:#253341}
+@media(max-width:715px){#task{top:68px;max-width:100%;font-size:13px}#toast{bottom:24%;width:80%}}
+@media(max-height:500px){#stick{width:100px;height:100px;bottom:1px}#hit{width:68px;height:68px}#spell{right:84px}#use{bottom:90px}#toast{max-width:45%;font-size:12px}article{padding:14px}p{margin:8px 0}}
+</style>
+<canvas id="map"></canvas><div id="hud">
+<div class="panel" id="stats"><canvas id="face" width="22" height="22"></canvas><div id="bars"><b id="lvl"></b>Viajante<i><u id="hp"></u></i><i><u id="xp"></u></i></div></div>
+<button id="task"></button>
+<button id="bag" aria-label="Mochila"><svg viewBox="0 0 24 24"><path d="M9 5V3h6v2M5 21Q3 21 3 18V9Q3 5 8 5h8q5 0 5 4v9q0 3-3 3ZM3 10q9 6 18 0M10 12v3h4v-3M7 17v3m10-3v3"/></svg></button>
+<div id="stick"><div id="knob"></div></div><button id="hit" aria-label="Espada"><svg viewBox="0 0 24 24"><path d="M8 14 17 3l5-1-1 5-11 9M5 11l8 8M3 20l5-5m-6 4 3 3"/></svg></button>
+<button id="spell" aria-label="Pulso arcano"><svg viewBox="0 0 24 24"><path d="m12 1 3 8 7 3-7 3-3 8-3-8-7-3 7-3Z M3 3l2 2m14 14 2 2M19 5l2-2"/></svg></button>
+<button id="use" hidden></button><div id="toast"></div></div><div id="modal" hidden><article id="card"></article></div>
+<script>
+const $=id=>document.getElementById(id),C=$('map'),ctx=C.getContext('2d'),W=1300,H=680,ground=document.createElement('canvas');ground.width=W;ground.height=H
+let g=ground.getContext('2d',{willReadFrequently:true}),seed=387,rand=()=> (seed=seed*16807%2147483647)/2147483647,R=n=>Math.floor(rand()*n),pick=a=>a[R(a.length)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),t=0
+function box(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
+function oval(x,y,w,h,c){for(let j=-h;j<=h;j++){let i=Math.round(w*Math.sqrt(1-j*j/(h*h)));box(x-i,y+j,2*i+1,1,c)}}
+function line(x,y,a,b,w,c){let n=Math.ceil(Math.hypot(a-x,b-y));for(let i=0;i<=n;i++)box(x+(a-x)*i/n,y+(b-y)*i/n,w,w,c)}
+const ink='#292839',wood='#714033',cream='#ffe5a2',shade='#16364555',river=y=>625+Math.floor(18*Math.sin(y/56)),path=x=>340+Math.round(26*Math.sin((x-320)/110))
+box(0,0,W,H,'#8fbe58')
+for(let i=0;i<2300;i++)oval(R(W),R(H),12+R(40),5+R(18),pick(['#477f4b22','#d5d95b25','#559e4e33']))
+for(let i=0;i<44000;i++){let x=R(W),y=R(H),c=pick(['#619d4f','#b4d95e','#79b355','#cee16b']);box(x,y,R(3)+1,1,c);if(i%4==0){box(x,y-2,1,2,c);box(x+2,y-1,1,1,c)}if(i%39==0){box(x,y,3,2,pick(['#fffbd5','#ffb862','#fff4cc','#dd99e0']));box(x+1,y-1,1,2,'#fff6b2')}}
+function road(x,y,w,h){R(4);R(3);oval(x,y,w,h,'#e5bd79')}
+for(let x=0;x<W;x+=3)road(x,path(x),10,21+R(4))
+for(let x of [163,320,484])for(let y=250;y<(x==320?680:path(x)+5);y+=3)road(x+Math.floor(6*Math.sin(y/40)),y,15,8)
+road(320,340,78,57);road(1120,path(1120),99,73)
+for(let i=0;i<18000;i++){let x=R(W),y=R(H);if(g.getImageData(x,y,1,1).data[0]==229)box(x,y,1+R(5),1+R(2),pick(['#d8a96b','#f9d18a','#e0b371']))}
+for(let y=0;y<H;y++){let x=river(y);for(let [w,c] of [[48,'#638d46'],[45,'#715342'],[42,'#a17851'],[39,'#ffeb9b'],[37,'#70dabc'],[33,'#42bdb6'],[25,'#369eb1']])box(x-w-R(2),y,2*w+R(3),1,c)}
+const props=[],blocks=[],add=(x,y,w,h,draw)=>{props.push({x,y,draw});if(w)blocks.push({x,y,w,h})}
+function fence(x,y,n){for(let j of [5,11]){box(x,y-j,n*12,4,wood);box(x,y-j,n*12,2,'#e8a65b')}for(let i=0;i<=n;i++){let a=x+i*12;box(a-2,y-15,5,17,wood);box(a-1,y-15,3,14,'#ba7843');box(a-2,y-15,5,2,cream)}}
+for(let i=0;i<18;i++){let x=568+i*6;box(x,314,6,56,wood);box(x,315,5,52,pick(['#c08552','#d49555','#dfa260']));box(x,316,1,50,cream)}
+fence(568,317,9);fence(568,371,9)
+function house(x,y,w,blue=false){
+let roof=blue?['#283c54','#345475','#43739a','#69acbb']:['#702e37','#ad4033','#d75c39','#ff9052']
+oval(x,y,w/2+10,12,shade);box(x-w/2,y-54,w,55,ink);box(x-w/2+3,y-52,w-6,47,'#f7cf89')
+for(let j=0;j<4;j++)box(x-w/2+3,y-47+j*11,w-6,2,'#df9b62')
+for(let a of [-w/2+2,-14,10,w/2-7]){box(x+a,y-50,6,48,wood);box(x+a,y-48,2,45,'#a55e39')}
+for(let a of [x-w*.31,x+w*.31]){box(a-10,y-33,20,21,wood);box(a-8,y-31,16,16,ink);for(let i of [-6,1])for(let j of [-29,-22])box(a+i,y+j,5,6,'#ffdb70');box(a-12,y-13,24,4,'#98513c');for(let i=0;i<18;i++){let b=a-10+R(21);box(b,y-16,3,4,'#47744a');box(b,y-17-R(3),3,3,pick(['#f76655','#fff7bd']))}}
+box(x-11,y-28,22,28,ink);oval(x,y-28,11,8,ink);for(let i=-9;i<10;i+=4)box(x+i,y-29,3,28,'#9b5133');box(x+5,y-14,3,3,cream);box(x-15,y,30,4,'#986948');box(x-17,y+4,34,3,'#edbd80')
+box(x+w/4,y-94,14,28,wood);box(x+w/4-2,y-94,18,5,'#e49867')
+for(let j=0;j<10;j++){let a=x-w/2+9-j*2,b=y-86+j*5;box(a-2,b,w-14+j*4,8,roof[0]);for(let i=a;i<x*2-a;i+=8){box(i,b,7,6,roof[1]);box(i,b,7,4,roof[2]);box(i,b,6,1,roof[3])}}
+for(let j=0;j<27;j++){box(x-j,y-73+j,2*j+1,2,wood);if(j>4)box(x-j+4,y-73+j,2*j-7,2,'#ffd28b')}
+for(let d of [-1,1]){line(x,y-77,x+30*d,y-47,5,ink);line(x,y-78,x+30*d,y-48,3,roof[3])}
+oval(x,y-54,8,8,wood);oval(x,y-54,6,6,'#ffdb66');box(x-1,y-60,2,13,wood);box(x-6,y-55,13,2,wood)
+if(blue)for(let d of [-1,1]){let a=x+d*48;box(a-7,y-44,14,33,'#8e2c39');box(a-5,y-44,10,30,'#cf4140');for(let j=-5;j<=5;j++)box(a-4+Math.abs(j),y-29+j,9-2*Math.min(4,Math.abs(j)),1,cream)}
+blocks.push({x,y:y+4,w:w/2,h:85})}
+for(let x of [164,320,484])house(x,258,x===320?124:96,x===320)
+for(let x of [165,477])house(x,527,104,x===165)
+for(let [x,y,n] of [[210,285,4],[381,285,4],[374,421,11],[140,411,10],[35,272,5]]){fence(x,y,n);blocks.push({x:x+n*6,y,w:n*6,h:8})}
+function tree(x,y,s){
+let spr=document.createElement('canvas');spr.width=85;spr.height=104;let old=g;g=spr.getContext('2d')
+let colors=s===1?['#174447','#215a4b','#337a48','#51a14c','#87c652','#c7dc62']:s===2?['#633544','#a24137','#ca5d35','#e8803f','#ffaf47','#ffdb67']:['#153e44','#1b5549','#237455','#319458','#5bb354','#9bd45d']
+box(34,45,16,56,ink);box(36,47,12,52,wood);box(38,49,4,50,'#ad6742');for(let d of [-1,1])line(39,83,39+d*20,62,6,wood)
+for(let [a,b,r] of [[43,57,25],[24,53,21],[61,50,20],[36,38,26],[56,33,18],[40,23,19]]){
+for(let i=0;i<5;i++){let k=r-i*3;oval(a-i,b-i*3,k,k-2,colors[i]);for(let z=0;z<14;z++){let q=rand()*6.28;oval(a-i+Math.cos(q)*(k-2),Math.floor(b-i*3+Math.sin(q)*(k-3)),3+R(4),3+R(3),colors[i])}}
+for(let i=0;i<26;i++)box(a-14+R(23),b-16+R(10),2+R(4),2,colors[4+R(2)])}
+g=old;oval(x,y,30,10,shade);add(x,y,9,12,()=>{if(Math.abs(x-p.x)<47&&p.y<y&&p.y>y-105)g.globalAlpha=.45;g.drawImage(spr,x-42,y-101);g.globalAlpha=1})}
+for(let y=43;y<770;y+=50)for(let x=10;x<W+35;x+=49){let a=x+R(23),b=y+R(18);if(Math.abs(a-river(b))<83||Math.abs(b-path(a))<48||Math.abs(a-320)<55)continue
+if(b<165||b>595||a<82||a>730&&Math.abs(b-path(a))>110||a>1230)tree(a,b,pick([0,1,0,1,2]))}
+for(let [x,y] of [[103,287],[229,292],[409,299],[547,289],[92,480],[256,455],[389,466],[530,450],[706,304],[740,435]])tree(x,y,x==409||x==256?2:1)
+function hero(x,y,color,hair,walk,main){
+oval(x,y,10,3,shade);let f=walk?Math.round(Math.sin(t*14)*2):0;y-=Math.abs(f)
+for(let d of [-1,1]){box(x+d*4-2,y-8+d*f,5,9,ink);box(x+d*4-2,y-4+d*f,4,3,wood)}
+box(x-8,y-18,16,13,ink);box(x-6,y-17,12,10,color);box(x-1,y-15,2,8,cream);box(x-7,y-10,14,2,wood);box(x-2,y-11,4,3,cream)
+for(let d of [-1,1]){box(x+d*8-2,y-16,5,9,ink);box(x+d*8-1,y-15,3,5,cream)}
+if(main){line(x+8,y-10,x+15,y-22,3,ink);line(x+9,y-11,x+16,y-23,2,'#d8faff');box(x+8,y-13,7,2,cream);box(x-12,y-18,19,4,'#e24031');box(x-15,y-17,7,3,'#ff7650')}
+oval(x,y-25,10,10,ink);box(x-8,y-27,17,10,'#de895c');box(x-7,y-26,15,8,'#ffcb91');for(let d of [-4,4]){box(x+d,y-24,2,4,ink);box(x+d,y-24,1,1,'white')}
+oval(x-1,y-30,9,5,hair);for(let i=-9;i<=9;i+=3){let k=(i+12)%5;box(x+i,y-33+k,3,7+k,hair);box(x+i,y-32+k,2,2,main?'#fffce9':'#ffffff55')}box(x-9,y-27,2,8,hair);box(x+8,y-27,2,7,hair)}
+const silver='#cadbe4',blue='#3175af'
+g=$('face').getContext('2d');hero(11,37,blue,silver,false,true);g=ctx
+const start={x:320,y:355,hp:100,lv:1,xp:0,gold:0,q:0,k:0,items:{},party:false,dead:[]}
+let p=structuredClone(start),saved=true
+try{Object.assign(p,JSON.parse(localStorage.getItem('elden1')))}catch{}
+let ally={x:p.x-22,y:p.y},save=()=>{try{localStorage.setItem('elden1',JSON.stringify(p))}catch{saved=false}},max=()=>80+p.lv*20,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+const people=[['Mira',320,298,'#bf3e42','#713132',''],['Luna',410,350,'#387e83','#edb36e',''],['Téo',165,292,'#426996','#623332','Meu martelo quebrou. Se achar minério na mata, guarde para a próxima viagem.'],['Ada',480,289,'#77467a','#ec934e','O sino da guilda tocou sozinho quando você apareceu.'],['Ivo',540,342,'#577780','#434354','Na ponte, espere o guardião erguer a coroa e saia do círculo vermelho.'],['Nina',186,397,'#bb5a40','#653443','A trilha a leste leva ao guardião.'],['Breno',310,440,'#386178','#c09061','Fale com Mira para descansar.'],['Léo',477,556,'#558953','#47374e','O rio corta o vale de norte a sul.']].map(([name,x,y,c,h,msg])=>({name,x,y,c,h,msg}))
+const enemies=[[742,343],[813,390],[878,342],[967,305],[1112,365]].map(([x,y],id)=>({id,x,y,x0:x,y0:y,life:[32,38,42,52,170][id],hp:[32,38,42,52,170][id],boss:id===4,cd:0,warn:0}))
+let keys={},v=[0,0],held=false,near,cd=0,magic=0,aid=0,fx=[],toast=0,walk=false,paused=()=>!$('modal').hidden
+function say(s){$('toast').textContent=s;toast=3}
+function resetInput(){keys={};held=false;v=[0,0];$('knob').style.transform=''}
+function dialog(name,msg,actions=[]){resetInput();$('modal').hidden=false;$('card').innerHTML='<small>ERYNDOR &nbsp; ◆ &nbsp; CAPÍTULO I</small><h2>'+name+'</h2><p>'+msg+'</p>';for(let [label,cb] of [...actions,['Voltar',()=>{}]]){let el=document.createElement('button');el.textContent=label;el.onclick=()=>{$('modal').hidden=true;cb();save()};$('card').append(el)}}
+const quest=()=>['Fale com Mira ↑','Atravesse a ponte → · '+p.k+'/3 slimes','Derrote o guardião →','Volte até Mira ←','Sino restaurado ✓'][p.q]
+function interact(){if(!near||paused())return
+if(near===people[0]){
+if(!p.q)return dialog('Mira • Guilda de Elden','Você caiu de uma fenda no céu quando o sino se partiu. Quer voltar ao seu mundo? Recupere o badalo de cristal. Comece derrotando três slimes além da ponte a leste. Luna pode ir com você.',[['Aceitar missão',()=>{p.q=1;say('Luna está a leste, antes da ponte.')} ]])
+if(p.q===3)return dialog('Mira • O sino de Elden','O badalo encaixa perfeitamente. Quando o sino toca, você ouve uma voz do seu mundo chamando seu nome. A fenda se abre por um instante sobre as montanhas.',[['Receber 100 moedas',()=>{p.q=4;p.gold+=100;p.hp=max();say('Capítulo I concluído • Rank E')} ]])
+return dialog('Mira',p.q===4?'Agora você é um aventureiro de rank E. A vila está em paz.':'Luna conhece a mata. Use o pulso arcano perto dos monstros e saia das marcas vermelhas.',[['Descansar',()=>p.hp=max()]])}
+if(near===people[1])return dialog('Luna • Curandeira','Eu vi a fenda também. Se formarmos um grupo, vou curar você durante as lutas.',[['Formar grupo',()=>{p.party=true;ally={x:410,y:350};say('Luna entrou no grupo')} ]])
+dialog(near.name,near.msg)}
+function bag(){dialog('Mochila · '+p.gold+' moedas','Nível '+p.lv+' · Rank '+(p.q===4?'E':'F')+' · Vida '+p.hp+'/'+max()+' · XP '+p.xp+'/60<br>Grupo · '+(p.party?'Você e Luna':'Solo')+'<br>Espada de viajante · '+(10+p.lv*3)+' de dano<br>'+Object.entries(p.items).map(([n,k])=>n+' × '+k).join(' · ')+'<br><br>'+quest()+'<br>Arraste o direcional ou use WASD. Espada (espaço), pulso (Q), conversa (E).<br><small style="margin-top:10px">'+(saved?'Salvamento local':'Sem acesso ao salvamento')+' • '+offline+'</small>',[['Voltar à vila',()=>{p.x=320;p.y=353;ally={x:299,y:350}}],['Recomeçar',()=>dialog('Apagar progresso?','Isso apaga a partida de Eryndor neste navegador.',[['Apagar e começar',()=>{p=structuredClone(start);save();location.reload()}]])]])}
+$('task').onclick=$('bag').onclick=bag;$('use').onclick=interact
+function live(e){return !p.dead.includes(e.id)}
+function attack(m){if(paused()||(m?magic:cd)>0)return;if(m)magic=3;else cd=.39
+let r=m?83:46;fx.push({x:p.x,y:p.y-12,r,m,life:.28})
+for(let e of enemies)if(live(e)&&dist(e,p)<r+6){
+e.hp-=m?28+p.lv*4:10+p.lv*3;e.flash=.14
+if(e.hp<=0){p.dead.push(e.id);p.gold+=e.boss?50:7+e.id*3;p.xp+=e.boss?60:25
+if(p.xp>=60){p.lv++;p.xp-=60;p.hp=max()}
+let item=e.boss?'Badalo de cristal':Math.random()<.12+e.id*.09?'Cristal azul':'Gel de slime';p.items[item]=(p.items[item]||0)+1
+if(e.boss)p.q=3;else if(++p.k===3)p.q=2
+say('+ '+item+' • '+(e.boss?60:25)+' XP');save()}}}
+function free(x,y){return x>25&&x<W-25&&y>140&&y<H-15&&(Math.abs(x-river(y))>48||y>=321&&y<=365)&&!blocks.some(b=>Math.abs(x-b.x)<b.w+4&&y>b.y-b.h&&y<b.y+5)}
+function update(dt){
+t+=dt;cd-=dt;magic-=dt;aid-=dt;if((toast-=dt)<0)$('toast').textContent=''
+let dx=v[0]+(keys.d||keys.arrowright||0)-(keys.a||keys.arrowleft||0),dy=v[1]+(keys.s||keys.arrowdown||0)-(keys.w||keys.arrowup||0),n=Math.max(1,Math.hypot(dx,dy)),speed=dt*104/n;walk=!!(dx||dy)
+if(free(p.x+dx*speed,p.y))p.x+=dx*speed;if(free(p.x,p.y+dy*speed))p.y+=dy*speed
+near=people.find(a=>!(p.party&&a===people[1])&&dist(a,p)<43)
+$('use').hidden=!near;if(near)$('use').textContent='Falar • '+near.name
+if(held||keys[' '])attack(false)
+if(p.party){let d=dist(ally,p);if(d>25){ally.x+=(p.x-ally.x)*dt*5;ally.y+=(p.y-ally.y)*dt*5}if(aid<=0&&p.hp<max()){p.hp=Math.min(max(),p.hp+14);aid=5;fx.push({x:p.x,y:p.y-10,r:25,m:true,life:.28})}}
+for(let e of enemies){if(!live(e))continue;e.cd-=dt;e.flash-=dt
+if(!p.q||e.boss&&p.q<2)continue
+let d=dist(p,e),r=e.boss?56:29
+if(e.warn>0){e.warn-=dt;if(e.warn<=0){if(d<r){p.hp-=e.boss?30:8+e.id*2;if(p.hp<=0){p.x=320;p.y=355;p.hp=max();ally={x:300,y:355};say('Mira levou você de volta à vila.');save()}}e.cd=e.boss?1.1:.9}}
+else if(d<r-6&&e.cd<=0)e.warn=e.boss?.85:.48
+else if(d>18){let target=d<108&&p.x>672?p:{x:e.x0,y:e.y0},k=Math.min(1,dt*(e.boss?39:31)/Math.max(1,dist(e,target)));e.x+=(target.x-e.x)*k;e.y+=(target.y-e.y)*k}}
+fx=fx.filter(f=>(f.life-=dt)>0)
+}
+function tag(x,y,s,c='white'){g.font='bold 9px sans-serif';g.textAlign='center';g.lineWidth=2.6;g.strokeStyle='#1c2930';g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)}
+function slime(e){let b=e.boss,x=Math.round(e.x),y=Math.round(e.y),r=b?22:11,h=r+Math.floor(Math.sin(t*5+e.id)*2)
+oval(x,y,r+3,4,shade);if(e.warn>0){g.beginPath();g.arc(x,y,b?56:29,0,7);g.fillStyle='#db284373';g.fill();g.strokeStyle='#ffdfb4';g.stroke()}
+oval(x,y-h+2,r+2,h,ink);oval(x,y-h+1,r,h-1,e.flash>0?'white':b?'#8c47bb':'#1c9bb3');oval(x-2,y-h-3,r-3,h-5,b?'#d185df':'#54e3db')
+for(let a of [-1,1])box(x+a*r*.43-1,y-h,3,5,ink);box(x-r*.48,y-h*1.55,4,2,'white')
+if(b){box(x-11,y-2*h-4,22,8,'#ffb735');for(let i of [-10,-1,8])box(x+i,y-2*h-9,4,7,cream)}
+tag(x,y-r*2-18,b?'Guardião • Nv. 5':'Slime • Nv. '+(e.id+1));box(x-15,y-2*r-14,30,4,ink);box(x-14,y-2*r-13,28*e.hp/e.life,2,'#ff6860')}
+function resize(){let s=Math.max(innerWidth/800,innerHeight/540,Math.min(innerWidth/530,innerHeight/292,3));if(innerWidth>innerHeight)s=Math.max(s,innerHeight/470);C.width=Math.round(innerWidth/s);C.height=Math.round(innerHeight/s);ctx.imageSmoothingEnabled=false}
+onresize=resize;resize()
+let last=0,old=''
+function draw(ms){let dt=Math.min(.05,(ms-last)/1000);last=ms;if(!paused())update(dt)
+let X=clamp(Math.round(p.x-C.width/2),0,W-C.width),Y=clamp(Math.round(p.y-C.height*.635),0,H-C.height)
+g.save();g.translate(-X,-Y);g.drawImage(ground,0,0)
+for(let j=0;j<180;j++){let y=Math.floor((j*47+t*12)%H);if(y<305||y>374)box(river(y)-32+j*17%61,y,3+j%6,1,'#d8ffffaa')}
+let sprites=props.filter(o=>Math.abs(o.x-p.x)<C.width+60&&o.y>Y-6&&o.y<Y+C.height+110)
+for(let a of people){if(a===people[1]&&p.party)continue;sprites.push({y:a.y,draw:()=>{hero(a.x,a.y,a.c,a.h,false,false);tag(a.x,a.y-40,a.name);if(a===people[0]&&[0,3].includes(p.q))tag(a.x,a.y-52+Math.sin(t*3)*2,'◆ ! ◆','#ffda4e')}})}
+if(p.party)sprites.push({y:ally.y,draw:()=>hero(ally.x,ally.y,people[1].c,people[1].h,walk,false)})
+for(let e of enemies)if(live(e)&&(!e.boss||p.q>=2))sprites.push({y:e.y,draw:()=>slime(e)})
+sprites.push({y:p.y,draw:()=>{hero(p.x,p.y,blue,silver,walk,true);if(!walk){let y=p.y-43+Math.sin(4*t);for(let i=0;i<4;i++)box(p.x-4+i,y+i,9-i*2,1,cream)}}})
+sprites.sort((a,b)=>a.y-b.y).forEach(o=>o.draw())
+for(let f of fx){g.beginPath();g.arc(f.x,f.y,f.r*(1-f.life*2.7),t*10,t*10+(f.m?6.29:4.8));g.strokeStyle=f.m?'#b6ffff':'#fff9c7';g.lineWidth=3;g.stroke()}
+for(let j=0;j<65;j++)box((j*117+t*11)%W,(j*73+Math.sin(t+j)*8)%H,2,2,'#fffad395')
+g.restore()
+let label='<small>◆ '+(p.x<600?'Vila de Elden':p.x<680?'Ponte de Elden':'Bosque do Sino')+' ◆</small>'+quest()
+if(old!==label){$('task').innerHTML=old=label}
+$('lvl').textContent='Nv. '+p.lv;$('hp').style.width=p.hp/max()*100+'%';$('xp').style.width=p.xp/60*100+'%';$('spell').style.opacity=magic>0?.45:1;requestAnimationFrame(draw)}
+let finger
+function move(e){let a=$('stick').getBoundingClientRect(),x=e.clientX-a.left-a.width/2,y=e.clientY-a.top-a.height/2,n=Math.max(27,Math.hypot(x,y));v=[x/n,y/n].map(k=>Math.abs(k)<.16?0:k);$('knob').style.transform='translate('+v[0]*27+'px,'+v[1]*27+'px)'}
+$('stick').onpointerdown=e=>{finger=e.pointerId;e.currentTarget.setPointerCapture(finger);move(e)}
+$('stick').onpointermove=e=>{if(e.pointerId===finger)move(e)}
+$('stick').onlostpointercapture=()=>{finger=null;v=[0,0];$('knob').style.transform=''}
+$('hit').onpointerdown=e=>{held=true;e.currentTarget.setPointerCapture(e.pointerId);attack(false)}
+$('hit').onlostpointercapture=()=>held=false
+$('spell').onpointerdown=()=>attack(true);oncontextmenu=e=>e.preventDefault()
+onkeydown=e=>{let k=e.key.toLowerCase();if(k===' ')e.preventDefault();if(e.repeat)return;if(k==='escape')$('modal').hidden=true;if(paused())return;keys[k]=1;if(k==='e')interact();if(k==='q')attack(true);if(k==='b')bag();if(k===' ')attack(false)}
+onkeyup=e=>delete keys[e.key.toLowerCase()]
+onblur=()=>{save();resetInput()};onpagehide=save;setInterval(save,2000)
+let offline='Online'
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>offline='Offline pronto').catch(()=>offline='Offline indisponível')
+requestAnimationFrame(draw)
+</script></html>
