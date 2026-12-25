@@ -1,0 +1,117 @@
+const enemies = [
+  [742, 343],
+  [813, 390],
+  [878, 342],
+  [967, 305],
+  [1112, 365],
+].map(([x, y], id) => ({
+  id,
+  x,
+  y,
+  x0: x,
+  y0: y,
+  life: [32, 38, 42, 52, 170][id],
+  hp: [32, 38, 42, 52, 170][id],
+  boss: id === 4,
+  cd: 0,
+  warn: 0,
+}));
+
+function live(e) {
+  return !p.dead.includes(e.id);
+}
+function attack(m) {
+  if (crossing || p.coast || room || paused() || (m ? magic : cd) > 0) return;
+  if (m) magic = p.tide===3 ? 2 : 3;
+  else cd = 0.39;
+  strike=null;
+  let r = m ? 83 : 46;
+  if(!m)aimBlade();else fx.push({ x: p.x, y: p.y - 12, r, m, life: 0.28 });
+  if(p.vale.zone) return hitVale(m,r);
+  if (p.harbor) return hitCrab(m,r);
+  if(p.inCave)return hitCave(m,r);
+  hitBeasts(m,r);
+  for (let e of enemies)
+    if (inArc(e,m) && live(e) && (!e.boss || p.q === 2) && dist(e, p) < r + 6) {
+      e.hp -= connectBlade(e,m);
+      e.flash = 0.14;
+      if(!m&&!e.boss){
+        const len=Math.max(1,dist(e,p)),push=strike.crit?12:5;
+        e.x+=push*(e.x-p.x)/len;e.y+=push*(e.y-p.y)/len;
+      }
+      if (e.hp <= 0) {
+        p.dead.push(e.id);
+        if (!e.boss) e.timer = 24;
+        const {item,xp} = collectLoot(e);
+        advanceQuests(e);
+        say("+ " + item + " • " + xp + " XP");
+        save();
+      }
+    }
+}
+
+function respawnEnemies(dt) {
+  for (let e of enemies)
+    if (!e.boss && !live(e)) {
+      e.timer = (e.timer ?? 12) - dt;
+      if (e.timer <= 0 && (room || dist(p, { x: e.x0, y: e.y0 }) > 105)) {
+        p.dead = p.dead.filter((i) => i !== e.id);
+        Object.assign(e, { x: e.x0, y: e.y0, hp: e.life, warn: 0, cd: 0, landing:0, jump:0 });
+      }
+    }
+}
+
+function updateEnemies(dt) {
+  for (let e of enemies) {
+    if (!live(e)) continue;
+    e.walking=false;
+    e.cd -= dt;
+    e.flash -= dt;
+    if (e.boss && p.q !== 2) continue;
+    const d=dist(p,e),spitter=e.id===1||e.id===3;
+    e.landing=Math.max(0,(e.landing||0)-dt);
+    if(e.warn>0){
+      e.warn=Math.max(0,e.warn-dt);
+      const u=1-e.warn/e.duration;
+      if(!spitter){
+        const v=clamp((u-.44)/.56,0,1);
+        e.jump=Math.sin(v*Math.PI)*(e.boss?29:18);
+        e.x=e.origin.x+(e.mark.x-e.origin.x)*v;
+        e.y=e.origin.y+(e.mark.y-e.origin.y)*v;
+      }
+      if(!e.warn){
+        e.landing=.25;e.jump=0;
+        if(dist(p,e.mark)<e.radius&&dashTime<=0){
+          p.hp-=Math.max(1,(e.boss?30:8+e.id*2)-p.armor*3);
+          if(p.hp<=0){
+            p.x=320;p.y=355;p.hp=max();ally={x:300,y:355};
+            say("Mira levou você de volta à vila.");save();
+          }
+        }
+        e.cd=spitter?1.5:e.boss?1.1:.95;
+      }
+      continue;
+    }
+    const home={x:e.x0,y:e.y0};
+    const chasing=p.x>672 && d<145 && dist(home,p)<184;
+    if(chasing&&d<(spitter?112:e.boss?85:53)&&e.cd<=0){
+      e.origin={x:e.x,y:e.y};
+      e.mark={x:p.x,y:p.y};
+      e.radius=spitter?23:e.boss?45:24;
+      e.warn=e.duration=spitter?.92:e.boss?.96:.64;
+    }else if(!e.landing){
+      let target=home;
+      if(chasing){
+        if(spitter&&d<52)target={x:e.x+(e.x-p.x),y:e.y+(e.y-p.y)};
+        else if(d>(spitter?82:21))target=p;
+        else continue;
+      }else if(dist(home,e)<34){
+        target={x:e.x0+18*Math.sin(t*.88+e.id),y:e.y0+12*Math.cos(t*.68+e.id)};
+      }
+      const k=Math.min(1,dt*(chasing?43:19)/Math.max(1,dist(e,target)));
+      e.walking=dist(e,target)>1;
+      e.x=clamp(e.x+(target.x-e.x)*k,674,1240);
+      e.y=clamp(e.y+(target.y-e.y)*k,85,620);
+    }
+  }
+}
