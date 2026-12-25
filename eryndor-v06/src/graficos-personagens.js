@@ -1,4 +1,7 @@
-function hero(x, y, color, hair, walk, main) {
+function hero(x, y, color, hair, walk, main, look = main ? p.profile : null) {
+  const skin = skinTones[look?.skin || 0];
+  const locks = hairTones[look?.hair || 0];
+  const cloak = clothTones[look?.cape || 0];
   let f = walk ? Math.sin(t * 14) * 2 : 0,
     breath = Math.sin(t * 2 + x) * 0.45,
     robe = ["#bf3e42", "#387e83", "#77467a", "#bb5a40"].includes(color);
@@ -15,13 +18,22 @@ function hero(x, y, color, hair, walk, main) {
     shape("M1 -6L6 -7L6 -5L1 -4Z", "#b77549");
     g.restore();
   }
+  if(look?.cut===2){
+    for(const side of [-1,1]){
+      g.save();
+      g.scale(side,1);
+      shape("M6 -32Q17 -37 14 -23Q13 -18 16 -15Q6 -16 8 -28Z",fade(8,-32,3,15,locks[1],locks[2]),ink);
+      ellipse(9,-31,2,2,cream);
+      g.restore();
+    }
+  }
   g.translate(0, breath - Math.abs(f) * 0.75);
   if(main){
     const drift=Math.sin(t*4)*1.3-(walk?4:0);
-    shape(`M-6 -18Q-12 -12 ${-14+drift} -4L-7 -6L-3 -3L5 -5L7 -16Z`, "#9e2538", ink);
+    shape(`M-6 -18Q-12 -12 ${-14+drift} -4L-7 -6L-3 -3L5 -5L7 -16Z`, cloak[2], ink);
     shape(`M-7 -15L${-12+drift} -6L-6 -8`,null,"#ffc36c",.8);
   }
-  if (main && g === ctx) color = [color, "#bb7047", "#acbed7"][p.armor];
+  if (main) color = [color, "#bb7047", "#acbed7"][p.armor];
   if (robe) ellipse(0, -20, 10, 10, hair);
   shape(
     robe ? "M-6 -18L-9 -5Q0 -2 9 -5L6 -18Z" : "M-7 -17L-6 -6Q0 -4 6 -6L7 -17Z",
@@ -36,11 +48,11 @@ function hero(x, y, color, hair, walk, main) {
     ellipse(7, -12, 2.5, 4, ink);
     ellipse(7, -14, 2.6, 2.5, main ? "#aec8d6" : color);
     ellipse(7, -15, 2, 0.85, cream);
-    ellipse(7, -9, 1.8, 1.8, "#fac085");
+    ellipse(7, -9, 1.8, 1.8, skin[2]);
     g.restore();
   }
   if (main) {
-    let blade = g === ctx ? p.blade : 0;
+    let blade = p.blade;
     g.save();
     g.translate(8, -9);
     g.rotate(0.56 + (g === ctx && cd > 0 ? 2.4 * cd : 0));
@@ -57,16 +69,16 @@ function hero(x, y, color, hair, walk, main) {
     g.translate(4,-17);g.rotate(.1*Math.sin(t*4)+(walk?.19:0));g.translate(-4,17);
     shape(
       "M6 -18 Q-2 -14 -10 -18L-17 -14L-14 -13L-18 -10L-8 -13Q4 -12 6 -18",
-      "#de3331",
-      "#922434",
+      cloak[1],
+      cloak[2],
     );
-    shape("M-13 -15L-8 -17L1 -15", null, "#ff9856");g.restore();
+    shape("M-13 -15L-8 -17L1 -15", null, cloak[3]);g.restore();
   }
   g.translate(0, -25);
   ellipse(0, -1, 10.3, 10.5, ink);
-  ellipse(0, 1, 9.2, 8.4, fade(0, -4, 0, 13, "#e9966c", "#ffe2b0"));
+  ellipse(0, 1, 9.2, 8.4, fade(0, -4, 0, 13, skin[1], skin[2]));
   for (let d of [-1, 1]) {
-    ellipse(d * 6, 5, 1.7, 0.75, "#f69f80");
+    ellipse(d * 6, 5, 1.7, 0.75, skin[3]);
     ellipse(d * 4, 2.5, 1.7, 2.6, "#291e2c");
     ellipse(d * 4, 3.6, 1, 1.1, main ? "#309bc0" : "#ad6250");
     ellipse(d * 4 - 0.4, 1.4, 0.59, 0.7, "white");
@@ -77,11 +89,11 @@ function hero(x, y, color, hair, walk, main) {
     -10,
     6,
     13,
-    main ? "#fffef0" : hair,
-    main ? "#84a4bf" : "#472841",
+    main ? locks[1] : hair,
+    main ? locks[2] : "#472841",
   );
   shape(
-    robe
+    robe || look?.cut===1
       ? "M-9 7Q-14 -11 0 -11Q13 -11 9 7L6 -2L4 0L1 -4L0 0L-5 -2L-7 0Z"
       : "M-9 5L-12 -3L-9 -3L-12 -7L-7 -7L-8 -11L-3 -10L1 -14L2 -11L9 -12L8 -8L13 -7L10 -4L11 0L8 5L7 -2L5 0L3 -4L0 0L-1 -3L-6 0L-5 -3Z",
     h,
@@ -92,9 +104,9 @@ function hero(x, y, color, hair, walk, main) {
     "M-8 -5L-4 -8L-5 -5L0 -9L-1 -6L4 -8L1 -4L1 -6L-3 -4L-3 -6Z",
     "#fffde37a",
   );
-  if(Math.sin(t*1.7+x*3)>.996){
+  if(g===ctx && Math.sin(t*1.7+x*3)>.996){
     for(const d of [-4,4]){
-      ellipse(d,2.5,2,2.9,"#ffd7a3");
+      ellipse(d,2.5,2,2.9,skin[2]);
       shape(`M${d-2} 3q2 1 4 0`,null,ink,.9);
     }
   }
@@ -144,8 +156,4 @@ function hero(x, y, color, hair, walk, main) {
 }
 const silver = "#cadbe4",
   blue = "#3175af";
-$("face").width = $("face").height = 88;
-g = $("face").getContext("2d");
-g.scale(3.5, 3.5);
-hero(12, 39, blue, silver, false, true);
 g = ctx;

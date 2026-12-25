@@ -32,7 +32,7 @@ $("spell").onpointerdown = () => attack(true);
 oncontextmenu = (e) => e.preventDefault();
 onkeydown = (e) => {
   let k = e.key.toLowerCase();
-  if (k === " ") e.preventDefault();
+  if (k === " " && !paused() && e.target !== $("stats")) e.preventDefault();
   if (e.repeat) return;
   if (k === "escape") $("modal").hidden = true;
   if (paused()) return;

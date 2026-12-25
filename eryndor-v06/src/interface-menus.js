@@ -60,6 +60,7 @@ function dialog(name, msg, actions = [], back = () => {}) {
 function bag() {
   let opts = [
     ["Equipamento", gear],
+    ["Personagem", () => customize(bag)],
     ["Mapa e missões", () => guide(bag)],
   ];
   if (p.pots)

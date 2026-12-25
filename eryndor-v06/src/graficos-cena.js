@@ -230,7 +230,7 @@ function draw(ms) {
   if(!room&&!door&&!p.inCave&&!p.harbor&&!p.coast&&p.beacon&&p.caveQuest===3){
     label="<small>GUARDIÕES DA FENDA</small>"+(p.vocation?"Fenda selada ✓":p.tide!==3?"Embarque na praça":p.hunt!==3?huntHint():"Fale com Mira");
   }
-  $("roleName").textContent=p.vocation||"Viajante";
+  $("roleName").textContent=p.profile.name||p.vocation||"Viajante";
   if (old !== label) {
     $("task").innerHTML = old = label;
   }

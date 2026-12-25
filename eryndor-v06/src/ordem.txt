@@ -25,4 +25,5 @@ interface-controles.js
 caverna-arte.js
 caverna-combate.js
 caverna.js
+personagem.js
 inicio.js

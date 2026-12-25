@@ -587,3 +587,16 @@ article.inventory .bag-controls button {
 .journey .done {color:#97ecd0;background:#1c4844}
 .progress {background:#0d2231;border-radius:6px;margin:10px 0}
 .progress i {background:linear-gradient(90deg,#2ab79a,#ffdb7d);margin:0}
+#stats{text-align:left}
+#bars{min-width:0}
+#roleName{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.editor {padding:16px}
+.editor p {margin:0 0 10px}
+.editor p * {touch-action:pan-y}
+#preview {display:block;margin:0 auto 8px;width:min(150px,22dvh);border-radius:50%;background:radial-gradient(#81b3a2,#376069 64%,#17313f 65%,#ddb774 67%,transparent 68%)}
+.editor label,.appearance{display:grid;align-items:center;grid-template-columns:66px 1fr;color:#ffda8d;margin:5px 0}
+#nickname {width:100%;min-width:0;background:#0c1d29;border:1px solid #65828b;border-radius:8px;color:#fff5d9;font:16px system-ui;padding:9px;user-select:text;-webkit-user-select:text;touch-action:auto}
+.appearance{grid-template-columns:66px 44px 1fr 44px}
+.appearance button{height:44px;padding:0;margin:0;font-size:24px;background:#253e4a}
+.appearance span{text-align:center;color:#fff5d9;font-size:13px}
+.appearance span[style]:before{content:"";display:inline-block;vertical-align:middle;background:var(--tone);width:13px;height:13px;border-radius:50%;border:1px solid #fff8;margin-right:6px}
