@@ -1,0 +1,254 @@
+let vw, vh, res;
+function resize() {
+  let s = Math.max(
+    innerWidth / 800,
+    innerHeight / 540,
+    Math.min(innerWidth / 530, innerHeight / 292, 3),
+  );
+  if (innerWidth > innerHeight) s = Math.max(s, innerHeight / 470);
+  vw = Math.round(innerWidth / s);
+  vh = Math.round(innerHeight / s);
+  res = Math.min(3, Math.max(2, s * devicePixelRatio));
+  C.width = vw * res;
+  C.height = vh * res;
+  ctx.setTransform(res, 0, 0, res, 0, 0);
+}
+onresize = resize;
+resize();
+let last = 0,
+  old = "";
+function draw(ms) {
+  ctx.setTransform(res,0,0,res,0,0);
+  ctx.globalAlpha=1;
+  ctx.globalCompositeOperation="source-over";
+  ctx.clearRect(0,0,vw+1,vh+1);
+  let dt = Math.min(0.05, (ms - last) / 1000);
+  last = ms;
+  if (!paused()){
+    const prevX=p.x,prevY=p.y;
+    update(dt);
+    footfall(prevX,prevY,dt);
+  }
+  let X = clamp(p.x - vw / 2, 0, W - vw),
+    Y = clamp(p.y - vh * 0.65, 0, H - vh);
+  $("hit").hidden = $("spell").hidden = !!room || p.coast;
+  $("dash").hidden = !!room || p.coast;
+  $("dash").style.opacity = dashDelay > 0 ? 0.46 : 1;
+  $("use").classList.toggle("portal", atGate() || p.inCave);
+
+  if(p.vale.zone) drawVale();
+  else if (p.harbor) drawHarbor();
+  else if (p.coast) drawCoast();
+  else if (p.inCave) drawCave();
+  else if (room) interior();
+  else {
+    g.save();
+    g.translate(-X, -Y);
+    g.drawImage(ground, X * 3, Y * 3, vw * 3, vh * 3, X, Y, vw, vh);
+    if (X < 690 && X+vw > 560) for (let j = 0; j < 180; j++) {
+      let y = Math.floor((j * 47 + t * 12) % H);
+      if (y < 305 || y > 374)
+        box(river(y) - 32 + ((j * 17) % 61), y, 3 + (j % 6), 1, "#d8ffffaa");
+    }
+    if (X < 690 && X+vw > 560) for (let j = 0; j < 160; j++) {
+      let y = j * 4.25;
+      if (y < Y || y > Y + vh || (y > 305 && y < 375)) continue;
+      let x = river(y),
+        w = 9 + 6 * Math.sin(t * 2 + j * 0.19);
+      for (let d of [-1, 1]) ellipse(x + d * 26, y, w, 0.95, "#103b5c44");
+      ellipse(
+        x + Math.sin(j * 17 + t * 0.7) * 19,
+        y,
+        w * 0.68,
+        0.45,
+        "#ffebaf88",
+      );
+    }
+    for (let i = 0; i < 430; i++) {
+      let x = 12 + ((i * 67.75) % 1270),
+        y = 150 + ((i * 23.5) % 500);
+      if (
+        x < X ||
+        x > X + vw ||
+        y < Y ||
+        y > Y + vh ||
+        Math.abs(y - path(x)) < 45 ||
+        Math.abs(x - river(y)) < 50 ||
+        (x < 570 && (y < 391 || Math.abs(x - 320) < 40))
+      )
+        continue;
+      for (let j = -1; j <= 1; j++)
+        ellipse(
+          x + j * 2,
+          y,
+          0.66,
+          3,
+          "#507e3999",
+          0.35 * Math.sin(x * 0.06 + t * 2) + j * 0.35,
+        );
+    }
+
+    if (X + vw > 1130) caveGate();
+    let sprites = props.filter(
+      (o) => o.x > X-128 && o.x < X+vw+128 && o.y > Y - 6 && o.y < Y + vh + 110,
+    );
+    for (let a of people) {
+      if ((a === people[1] && p.party) || a.x<X-42 || a.x>X+vw+42 || a.y<Y || a.y>Y+vh+60) continue;
+      sprites.push({
+        y: a.y,
+        draw: () => {
+          hero(a.x, a.y, a.c, a.h, a.walk, false);
+          tag(a.x, a.y - 45, a.name);
+          if (a === people[0] && [0, 3].includes(p.q))
+            tag(a.x + 18, a.y - 44 + Math.sin(t * 3) * 1.3, "!", "#ffda4e");
+        },
+      });
+    }
+    if (p.party)
+      sprites.push({
+        y: ally.y,
+        draw: () => hero(ally.x, ally.y, people[1].c, people[1].h, walk, false),
+      });
+    for(const e of beasts) if(wild(e)) sprites.push({y:e.y,draw:()=>drawBeast(e)});
+    for (let e of enemies)
+      if (live(e) && (!e.boss || p.q >= 2) && e.x>X-65 && e.x<X+vw+65 && e.y>Y-60 && e.y<Y+vh+80)
+        sprites.push({ y: e.y, draw: () => slime(e) });
+    sprites.push({
+      y: p.y,
+      draw: () => {
+        hero(p.x, p.y, blue, silver, walk, true);
+        if (!walk) {
+          let y = p.y - 46 + Math.sin(4 * t);
+          for (let i = 0; i < 4; i++)
+            box(p.x - 4 + i, y + i, 9 - i * 2, 1, cream);
+        }
+      },
+    });
+    drawCompany(sprites);
+    sprites.sort((a, b) => a.y - b.y).forEach((o) => o.draw());
+    if (X < 36) tag(68,317,"← Lúmen",cream);
+    for (let f of fx) {
+      g.beginPath();
+      g.arc(
+        f.x,
+        f.y,
+        f.r * (1 - f.life * 2.7),
+        t * 10,
+        t * 10 + (f.m ? 6.29 : 4.8),
+      );
+      g.strokeStyle = f.m ? "#b6ffff" : "#fff9c7";
+      g.lineWidth = 3;
+      g.stroke();
+    }
+    g.fillStyle = fade(X, Y, vw * 0.85, vh, "#ffe99024", "#1744591a");
+    g.fillRect(X, Y, vw, vh);
+    for(const [a,b] of [[409,299],[256,455]]){
+      if(a<X-100||a>X+vw+60||b<Y-20||b>Y+vh+115)continue;
+      for(let j=0;j<17;j++){
+        const u=(t*.16+j*.618)%1;
+        g.globalAlpha=Math.min(1,u*9,(1-u)*8);
+        ellipse(a-34+(j*29)%61+u*41+7*Math.sin(t*2+j),b-83+u*98,1.9,.45+Math.abs(Math.cos(t*3+j))*.65,j%2?"#ff99a3":"#fff0df",t*2+j);
+      }
+      g.globalAlpha=1;
+    }
+    for (let j = 0; j < 33; j++) {
+      let x = X + ((j * 137 + t * 9) % vw),
+        y = Y + ((j * 59 + t * 5) % vh);
+      ellipse(x, y, 1.5, 0.6, "#fff4acb0", Math.sin(t + j));
+    }
+    for (let j = 0; j < 65; j++)
+      box(
+        (j * 117 + t * 11) % W,
+        (j * 73 + Math.sin(t + j) * 8) % H,
+        2,
+        2,
+        "#fffad395",
+      );
+    let night = dark();
+    if (night > 0) {
+      g.fillStyle = "rgba(13,24,72," + night * 0.48 + ")";
+      g.fillRect(X, Y, vw, vh);
+      for (let [x, y] of [
+        [265, 278],
+        [375, 278],
+        [562, 332],
+        [693, 332],
+        [279, 383],
+        [360, 383],
+        ...rooms.map((r) => [r.x, r.y - 27]),
+      ]) {
+        glow(x, y, 53, "rgba(255,173,63," + 0.57 * night + ")", "#ffa63400");
+        glow(x, y, 11, "#ffdf79", "#ffb63500");
+      }
+      glow(p.x, p.y - 18, 52, "#ffd29045", "#ffc16700");
+    }
+    for (let r of rooms) tag(r.x, r.y - 37, r.name, cream);
+    g.restore();
+  }
+  let label =
+    "<small>" +
+    (room
+      ? room.name
+      : p.x < 600
+        ? "Vila de Elden"
+        : p.x < 680
+          ? "Ponte de Elden"
+          : "Bosque do Sino") +
+    " ◆ " +
+    clock().slice(0, 3) +
+    "</small>" +
+    (room
+      ? p.y < 342 && Math.abs(p.x - 320) < 48
+        ? "Fale com " + room.host
+        : "Aproxime-se do balcão ↑"
+      : door
+        ? "Entrar • " + door.name
+        : p.q === 4
+          ? p.job === 2 || p.mail === 2
+            ? "Resgate na guilda"
+            : p.mail === 1
+              ? "Botica ↘"
+              : p.job === 1
+                ? "Patrulha · " + p.count + "/3"
+                : rank() === "D"
+                  ? "Rank D ◆ Elden"
+                  : "Visite a guilda ↑"
+          : quest());
+  if (p.inCave)
+    label =
+      "<small>MINA DOS ECOS</small>" +
+      (p.caveQuest === 2
+        ? "Volte até Mira"
+        : p.caveQuest === 3
+          ? "Mina explorada ✓"
+          : "Golem de cristal →");
+  else if (!room && p.q === 4 && !door && p.caveQuest < 3)
+    label =
+      "<small>◆ ECOS DE CRISTAL ◆</small>" +
+      [
+        "Fale com Mira na praça",
+        atGate() ? "Entre na mina" : "Além da ponte →",
+        "Leve o núcleo a Mira",
+      ][p.caveQuest];
+  if(p.coast) label="<small>COSTA DE LÚMEN</small>"+(p.beacon?"Farol aceso • Elden →":"← Farol de Lúmen");
+  else if(!room && !p.inCave && p.caveQuest===3 && !p.beacon && !door) label="<small>A LUZ DE VOLTA</small>← Costa de Lúmen";
+  if (p.harbor) label="<small>PORTO DE ÂMBAR</small>"+portGoal();
+  if(!room&&!door&&!p.inCave&&!p.harbor&&!p.coast&&p.beacon&&p.caveQuest===3){
+    label="<small>GUARDIÕES DA FENDA</small>"+(p.vocation?"Fenda selada ✓":p.tide!==3?"Cais ao sul ↙":p.hunt!==3?huntHint():"Fale com Mira");
+  }
+  if(p.vale.zone) label=valeLabel();
+  if(!room && !p.inCave && p.vale.zone<2) drawWeather();
+  $("roleName").textContent=p.profile.name||secretPath()||p.vocation||"Viajante";
+  if(!room&&!p.vale.zone&&!p.coast&&!p.harbor&&!p.inCave&&Math.abs(p.x-320)<65&&p.y>412)label="<small>SAÍDA SUL</small>Estradas de Elden ↓";
+  if (old !== label) {
+    $("task").innerHTML = old = label;
+  }
+  $("lvl").textContent = "Nv. " + p.lv;
+  $("hp").style.width = (p.hp / max()) * 100 + "%";
+  $("xp").style.width = (p.xp / nextLevel()) * 100 + "%";
+  $("spell").style.opacity = magic > 0 ? 0.45 : 1;
+  strikeHUD();
+  soundStep();
+  drawTravel(X,Y);
+  requestAnimationFrame(draw);
+}

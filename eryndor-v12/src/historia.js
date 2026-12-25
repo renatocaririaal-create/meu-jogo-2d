@@ -1,0 +1,189 @@
+const quest = () =>
+  [
+    "Fale com Mira ↑",
+    "Atravesse a ponte → · " + p.k + "/3 slimes",
+    "Derrote o guardião →",
+    "Volte até Mira ←",
+    "Sino restaurado ✓",
+  ][p.q];
+function interact() {
+  if (paused()) return;
+  if(p.vale.zone) return valeTalk();
+  if (p.harbor) return harborTalk();
+  if (p.coast) return coastAction();
+  if (coastalGate()) return crossCoast(true);
+  if (p.inCave) {
+    if (p.caveQuest === 2) return relocate(320, 330);
+    if (atExit()) relocate(1140, 350);
+    return;
+  }
+  if (atGate()) return usePortal();
+  if (room) return p.y < 342 && Math.abs(p.x - 320) < 48 ? service() : leave();
+  if (door) return enter(door);
+  if (!near) return;
+  const encounters = remember(near);
+  if(near.id==="yara")return dialog("Yara • Batedora",huntHint()+
+    " As duas marcas vão ajudar Mira a selar a fenda.",[["Ver feras",bestiary]]);
+  if (near === people[0]) {
+    if (readyToSeal() && !p.vocation) return chooseClass();
+    if (p.vocation) return dialog("Mira • A fenda se fechou","Elden está em paz. A guilda ainda tem trabalho para você.",[["Descansar",()=>{p.hp=max()}]]);
+    if (p.q === 4) return chapter();
+    if (!p.q)
+      return dialog(
+        "Mira • Guilda de Elden",
+        "Você caiu de uma fenda no céu quando o sino se partiu. Quer voltar ao seu mundo? Recupere o badalo de cristal. Comece derrotando três slimes além da ponte a leste. Luna pode ir com você.",
+        [
+          [
+            "Aceitar missão",
+            () => {
+              p.q = 1;
+              p.k = 0;
+              say("Luna está a leste, antes da ponte.");
+            },
+          ],
+        ],
+      );
+    if (p.q === 3)
+      return dialog(
+        "Mira • O sino de Elden",
+        "O badalo encaixa perfeitamente. Quando o sino toca, você ouve uma voz do seu mundo chamando seu nome. A fenda se abre por um instante sobre as montanhas.",
+        [
+          [
+            "Receber 100 moedas",
+            () => {
+              if (p.q !== 3 || !quantity("Badalo de cristal")) return say("Confira o badalo de cristal");
+              p.q = 4;
+              p.gold += 100;
+              p.hp = max();
+              say("Rank "+rank()+" • Fale novamente com Mira");
+            },
+          ],
+        ],
+      );
+    return dialog(
+      "Mira",
+      p.q === 4
+        ? "Agora você é um aventureiro de rank E. A vila está em paz."
+        : "Luna conhece a mata. Use o pulso arcano perto dos monstros e saia das marcas vermelhas.",
+      [["Descansar", () => (p.hp = max())]],
+    );
+  }
+  if (near === people[1])
+    return dialog(
+      "Luna • Curandeira",
+      p.caveQuest===3 && !p.beacon
+        ? "A runa está brilhando. Vamos até o farol a oeste da praça? Eu posso curar você no caminho."
+        : "Eu vi a fenda também. Se formarmos um grupo, vou curar você durante as lutas.",
+      [
+        [
+          "Formar grupo",
+          () => {
+            p.party = true;
+            ally = { x: 410, y: 350 };
+            say("Luna entrou no grupo");
+          },
+        ],
+      ],
+    );
+  dialog(near.name, encounters===1 ? near.msg :
+    (p.beacon ? "Eu vi as três luzes no mar! " : "Que bom ver você de novo. ") + near.msg);
+}
+
+const rank = () =>
+  p.q === 4 ? (p.job === 3 && p.mail === 3 ? "D" : "E") : "F";
+
+function ranking() {
+  let rows = [
+    ...p.company.heroes.map(h=>[h.name,scoutLevel(h.i)]),
+    ["Ivo", 4],
+    ["Nina", 2],
+    ["Breno", 1],
+    ["Você", p.lv],
+  ].sort((a, b) => b[1] - a[1]);
+  dialog(
+    "Ranking de Elden",
+    rows
+      .map(
+        ([n, l], i) =>
+          (n === "Você" ? "<strong>" : "") +
+          (i + 1) +
+          "º　" +
+          n +
+          " · Nv. " +
+          l +
+          (n === "Você" ? " ◆ Rank " + rank() + "</strong>" : ""),
+      )
+      .join("<br>"),
+    [["Aventureiros",companyPanel],["Missões", guild]],
+    guild,
+  );
+}
+function guild() {
+  let opts = [["Ranking", ranking]];
+  if (!p.job)
+    opts.push([
+      "Aceitar patrulha",
+      () => {
+        p.job = 1;
+        say("Derrote 3 slimes além da ponte");
+      },
+    ]);
+  if (p.job === 2)
+    opts.push([
+      "Receber 45 moedas",
+      () => {
+        if (p.job !== 2 || p.count < 3 || !Number.isSafeInteger(p.count))
+          return say("A patrulha exige três slimes");
+        p.job = 3;
+        p.gold += 45;
+        say("Patrulha concluída");
+      },
+    ]);
+  if (!p.mail)
+    opts.push([
+      "Levar encomenda",
+      () => {
+        p.mail = 1;
+        say("Procure Noa na botica a sudeste");
+      },
+    ]);
+  if (p.mail === 2)
+    opts.push([
+      "Receber 35 moedas",
+      () => {
+        if (p.mail !== 2) return say("Entrega indisponível");
+        p.mail = 3;
+        p.gold += 35;
+        say("Entrega concluída");
+      },
+    ]);
+  dialog(
+    "Quadro da guilda",
+    "O sino de Elden · " +
+      quest() +
+      "<br><br>Patrulha do bosque · " +
+      [
+        "Derrote 3 slimes por 45 moedas.",
+        p.count + "/3 slimes",
+        "Resgate disponível",
+        "Concluída",
+      ][p.job] +
+      "<br>Correio de Elden · " +
+      [
+        "Entregue ervas à botica por 35 moedas.",
+        "Leve as ervas até Noa.",
+        "Resgate disponível",
+        "Concluído",
+      ][p.mail] +
+      "<br><br>Conclua as três missões para alcançar o rank D.",
+    opts,
+  );
+}
+
+function advanceQuests(e) {
+  if (e.boss) p.q = 3;
+  else {
+    if (p.q === 1 && ++p.k === 3) p.q = 2;
+    if (p.job === 1 && ++p.count === 3) p.job = 2;
+  }
+}
