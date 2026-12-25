@@ -19,7 +19,7 @@ function dialog(name, msg, actions = [], back = () => {}) {
   $("card").className = "";
   $("card").scrollTop = 0;
   $("card").innerHTML =
-    "<small>ERYNDOR &nbsp; ◆ &nbsp; V0.4 dev • ELDEN</small><h2>" +
+    "<small>ERYNDOR &nbsp; ◆ &nbsp; V0.4 • ELDEN</small><h2>" +
     name +
     "</h2><p>" +
     msg +
@@ -83,11 +83,11 @@ function bag() {
       "Recomeçar",
       () =>
         dialog(
-          "Recomeçar a V0.4 dev?",
+          "Recomeçar a V0.4?",
           "A partida da V0.3 continuará guardada.",
           [
             [
-              "Apagar V0.4 dev",
+              "Apagar V0.4",
               () => {
                 room = null;
                 p = structuredClone(start);

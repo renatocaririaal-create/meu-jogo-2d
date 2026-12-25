@@ -1,5 +1,5 @@
 const prefix = 'eryndor-v04-'
-const cache = prefix + 'aff1078c'
+const cache = prefix + '8f842b60'
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(cache)
   const response = await fetch('./', { cache: 'reload' })

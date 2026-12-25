@@ -1,4 +1,6 @@
-# Eryndor V0.4 em desenvolvimento
+# Eryndor V0.4 • Ecos de cristal
+
+[Jogar no navegador](https://renatocaririaal-create.github.io/meu-jogo-2d/eryndor-v04/)
 
 Base estável preservada em eryndor-v31, revisão 818e1cb. A nova versão importa elden31 quando ainda não existe elden04 na mesma origem. O cache usa o prefixo eryndor-v04-. Se a leitura falhar, a sessão não grava por cima do original.
 
