@@ -29,4 +29,5 @@ personagem.js
 vale.js
 vale-arte.js
 vale-paisagem.js
+feira.js
 inicio.js

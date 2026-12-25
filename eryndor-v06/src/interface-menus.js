@@ -55,6 +55,7 @@ function dialog(name, msg, actions = [], back = () => {}) {
     };
     $("card").append(el);
   }
+  stampArt();
 }
 
 function bag() {
@@ -70,7 +71,7 @@ function bag() {
       () => {
         if (p.hp >= max()) return say("Vida cheia");
         p.pots--;
-        p.hp = Math.min(max(), p.hp + 50);
+        p.hp = Math.min(max(), p.hp + (p.vale.fair===2?75:50));
         say("Vida recuperada");
       },
     ]);
@@ -117,6 +118,7 @@ function bag() {
       "/" + nextLevel() + "<br>Grupo · " +
       (p.party ? "Você e Luna" : "Solo") +
       stock() +
+      (p.vale.fair===2 ? flaskBadge() : "") +
       '<small style="margin-top:6px">' +
       (saved ? "Salvamento local" : "Sem salvamento") +
       " • " +

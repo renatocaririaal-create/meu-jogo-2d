@@ -1,5 +1,5 @@
 // O vale usa a mesma partida. O equipamento vinculado não entra no estoque de venda.
-p.vale={zone:0, victories:0, ring:false, sun:false, route:0, letter:0,
+p.vale={zone:0, fair:0, victories:0, ring:false, sun:false, route:0, letter:0,
   steel:0, rune:0, days:0, ...p.vale};
 const valleyTowns=["Vila do Trevo","Cidade de Aster","Vila das Brumas","Cidade de Solária"];
 const vaults=["Cripta de Gelo","Templo Solar"];
@@ -27,9 +27,11 @@ function valeMenu(){
   }]);
   else if(a.zone===1)actions.push(["Voltar a Elden",()=>valeMove(0,...(a.home||[320,355]))]);
   else actions.push(["Sair da masmorra",()=>valeMove(1,a.zone===2?520:1470)]);
-  actions.push(["Talentos e relíquias",talents],["Moradores",villagers]);
+  if(a.zone<2)actions.unshift(["Feira da Lua",fairTrip]);
+  actions.push(["Talentos e relíquias",talents],["Moradores",villagers],["Créditos da feira",fairCredits]);
   const text=[
-    "De oeste para leste → Trevo · Cripta (520) · Aster · Brumas · Templo (1470) · Solária.",
+    "De oeste para leste → Trevo · Cripta (520) · Aster · Brumas · Templo (1470) · Solária · Feira da Lua (2190).",
+    "Rota da Lua • "+fairGoal(),
     !a.zone?"Abra este painel na vila de Elden para viajar.":"Toque no objetivo para consultar a rota ou voltar.",
     !a.letter?"Carta de Iara • Fale com Iara no Trevo.":a.letter===1?"Entregue a carta a Nilo em Aster.":a.letter===2?"Leve a resposta a Iara no Trevo.":"✓ A carta chegou. A escola abriu no Trevo.",
     !a.route?"Duas auroras • Vença os dois chefes e procure Ravi em Solária.":a.route===1?"✓ As nascentes voltaram. Iara cura os viajantes.":"✓ A forja acendeu. Ravi reforça sua defesa no vale (+4).",
@@ -112,6 +114,7 @@ function valeMove(zone,x,y=343){
 function resetVault(){
   const zone=p.vale.zone;
   valeFoes=[];
+  if(zone===1)valeFoes=fairEnemies();
   if(zone<2)return;
   for(let j=0;j<2;j++){
     const id=(zone-2)*2+j;
@@ -125,12 +128,13 @@ resetVault();
 function valeTarget(){
   if(p.vale.zone===1 && dist(p,{x:campSite-20,y:315})<72)return {name:"Acampar",camp:true};
   if(p.vale.zone>1)return p.x<136?{name:"Sair",exit:true}:null;
-  return [...villageNames.map((_,i)=>resident(i)), ...vaults.map((name,i)=>({name,x:520+950*i,y:315,zone:i+2}))]
+  return [...vendors,...villageNames.map((_,i)=>resident(i)), ...vaults.map((name,i)=>({name,x:520+950*i,y:315,zone:i+2}))]
     .find(r=>dist(p,r)<70);
 }
 function valeTalk(){
   const r=valeTarget();
   if(!r)return;
+  if(r.vendor!==undefined)return tradeFair(r);
   if(r.camp)return dialog("Fogueira de Aster","Recupere a vida e passe a noite no acampamento entre Aster e Brumas.",[["Descansar até amanhecer",()=>{p.hp=max();advanceValeDay();say("O dia amanheceu no vale") }]]);
   if(r.exit)return valeMove(1,p.vale.zone===2?520:1470);
   if(r.zone)return valeMove(r.zone,90);
@@ -138,7 +142,7 @@ function valeTalk(){
 }
 function valeStep(dt,dx,dy){
   const dungeon=p.vale.zone>1;
-  p.x=clamp(p.x+dx,60,dungeon?850:1910);
+  p.x=clamp(p.x+dx,60,dungeon?850:3090);
   p.y=clamp(p.y+dy,dungeon?253:294,dungeon?435:409);
   const target=valeTarget();
   $("use").hidden=!target;
@@ -152,9 +156,9 @@ function valeStep(dt,dx,dy){
       if(e.wind<=0){
         const hit=e.id===3?Math.abs(p.y-e.ty)<28:dist(p,{x:e.tx,y:e.ty})<e.radius;
         if(hit&&dashTime<=0){
-          p.hp-=Math.max(2,[10,23,15,34][e.id]-3*p.armor-(p.vale.route===2?4:0));
+          p.hp-=Math.max(2,[10,23,15,34,14,24][e.id]-3*p.armor-(p.vale.route===2?4:0));
           if(p.hp<=0){
-            p.hp=max();valeMove(1,p.vale.zone===2?520:1470);
+            p.hp=max();valeMove(1,e.id>=4?2190:p.vale.zone===2?520:1470);
             say("Sena resgatou você");save();return;
           }
         }
@@ -164,8 +168,13 @@ function valeStep(dt,dx,dy){
     }
     e.wait-=dt;
     const d=dist(e,p);
+    if(e.home && (Math.abs(p.x-e.home)>183 || d>210)){
+      e.x+=(e.home-e.x)*dt*3;
+      e.y+=(345-e.y)*dt*3;
+      continue;
+    }
     if(d>230)continue;
-    if(d<(e.id%2?115:38)&&e.wait<=0){
+    if(d<(e.id===5?49:e.id%2?115:38)&&e.wait<=0){
       e.tx=p.x;e.ty=p.y;e.radius=e.id===1?48:33;e.wind=e.id%2?.95:.65;
     }else if(d>26){
       const k=dt*(e.id%2?34:53)/d;
@@ -182,13 +191,15 @@ function hitVale(m,r){
     if(e.id===1)p.vale.ring=true;
     if(e.id===3)p.vale.sun=true;
     grantXP(e.id%2?60:20,e.id+4);
-    say(["Morcego vencido","Anel da Geada equipado","Escorpião vencido","Sol de Aster equipado"][e.id]+" • +1 talento");
+    if(e.id>=4)say(e.name+" vencido • "+fairGoal());
+    else say(["Morcego vencido","Anel da Geada equipado","Escorpião vencido","Sol de Aster equipado"][e.id]+" • +1 talento");
     save();
   }
   valeFoes=valeFoes.filter(e=>!hasWin(e.id));
 }
 function valeLabel(){
   const z=p.vale.zone;
+  if(z===1&&p.x>=1880)return "<small>"+(p.x>2510?"Trilha da Lua":"Feira da Lua")+" • "+Math.round(p.x)+"</small>"+fairGoal();
   const name=z>1?vaults[z-2]:valleyTowns[clamp(Math.round((p.x-160)/500),0,3)];
   return "<small>"+name+" • "+(z>1?"Subsolo":weatherName())+"</small>"+
     (z>1?(valeFoes.length?"Inimigos • "+valeFoes.length:"Área limpa ✓ · Sair"):Math.round(p.x)+" · Rota e talentos");

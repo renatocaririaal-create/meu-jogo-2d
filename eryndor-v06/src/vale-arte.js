@@ -25,7 +25,7 @@ function drawWeather(){
 }
 function paintVale(){
   const layer=document.createElement("canvas"),prior=g,oldSeed=seed;
-  const z=p.vale.zone,cave=z>1,ice=z===2,w=cave?930:1990;
+  const z=p.vale.zone,cave=z>1,ice=z===2,w=cave?930:3170;
   seed=3748*z;
   layer.width=w*2;layer.height=1120;
   g=layer.getContext("2d");g.scale(2,2);
@@ -72,8 +72,8 @@ function paintVale(){
     g.fillStyle=fade(0,0,0,210,"#6bc9de","#ffe6ac");g.fillRect(0,0,w,560);
     valeSky(w);
     g.fillStyle=fade(0,210,0,325,"#59764a","#b4c963");g.fillRect(0,210,w,350);
-    for(let i=0;i<5500;i++)ellipse(R(w),210+R(335),1+R(6),.7+rand(),pick(["#f6db7d60","#34643e45","#f6ee9844"]),-.4);
-    for(let i=0;i<680;i++)tuft(R(w),236+R(286),3+rand()*3,grass);
+    for(let i=0;i<8700;i++)ellipse(R(w),210+R(335),1+R(6),.7+rand(),pick(["#f6db7d60","#34643e45","#f6ee9844"]),-.4);
+    for(let i=0;i<1050;i++)tuft(R(w),236+R(286),3+rand()*3,grass);
     for(let x=0;x<w+45;x+=46)g.drawImage(canopies[R(9)],x-56,143+R(30),112,116);
     for(let i=0;i<18;i++)scenery(i%3,27+i*115,254+12*Math.sin(i),.78+.09*Math.cos(i),i%2);
     for(const x of [13,318,407,854,1031,1313,1840,1940])
@@ -129,19 +129,20 @@ function paintVale(){
       shape("M-12 -29H13L9 -33M13 -29L9 -25",null,cream,1.5);
       g.restore();
     }
+    paintFair();
     for(const [width,c] of [[64,"#846a38"],[59,"#bc8e50"],[54,"#e5be7e"]]){
       g.beginPath();
       for(let x=-15;x<w+25;x+=5)g.lineTo(x,352+7*Math.sin(x/112)+Math.sin(x/13));
       g.strokeStyle=c;g.lineWidth=width;g.stroke();
     }
-    for(let i=0;i<2800;i++){
+    for(let i=0;i<4400;i++){
       const x=R(w),y=352+7*Math.sin(x/112)+R(50)-25;
       ellipse(x,y,rand()*4,.4+rand(),pick(["#ffe5a5","#c48d5966","#fff0bb99"]));
       if(i%14===0)stone(x,y,4,2,rand()-.5);
     }
     for(let x=0;x<w;x+=48)g.drawImage(x%5?canopies[R(9)]:blossoms,x-53,432+R(29),110,114);
-    for(let i=0;i<360;i++)flower(R(w),406+R(31),pick(["#ff9aa1","#fff497","#edceff"]));
-    for(let i=0;i<22;i++){
+    for(let i=0;i<570;i++)flower(R(w),406+R(31),pick(["#ff9aa1","#fff497","#edceff"]));
+    for(let i=0;i<35;i++){
       const x=38+i*90+26*Math.sin(i*2.1);
       scenery(4+Math.floor(2+1.98*Math.cos(13*i)),x,443+11*Math.sin(i*4),.52+.17*Math.sin(i),i%2);
     }
@@ -159,6 +160,7 @@ function valeMonster(e){
     if(e.id===3)box(0,e.ty-28,930,56,"#ff503b91");
     else ellipse(e.tx,e.ty,e.radius,e.radius,"#fe454775");
   }
+  if(e.id>=4&&marketLoaded)return fairMonster(e);
   g.save();g.translate(e.x,e.y);
   ellipse(0,0,19,5,shade);
   const bob=Math.sin(t*6)*2;
@@ -200,6 +202,7 @@ function drawVale(){
   g.translate(-clamp(p.x-vw/2,0,Math.max(0,valeLayer.width/2-vw)), -clamp(p.y-vh*.62,0,Math.max(0,560-vh)));
   g.drawImage(valeLayer,0,0,valeLayer.width/2,560);
   if(!cave){
+    drawMarketPeople();
     if(forestReady)campLight();else tag(campSite,270,"Acampamento",cream);
     for(const x of [520,1470])tag(x,214,x===520?vaults[0]:vaults[1],cream);
     for(let i=0;i<4;i++){
@@ -208,7 +211,7 @@ function drawVale(){
       tag(r.x,r.y-46,r.name,cream);
     }
   }else tag(86,280,"← Saída");
-  for(const e of valeFoes)valeMonster(e);
+  for(const e of valeFoes)if(Math.abs(p.x-e.x)<vw+80)valeMonster(e);
   if(p.party)hero(ally.x,ally.y,people[1].c,people[1].h,walk,false);
   hero(p.x,p.y,blue,silver,walk,true);
   for(const f of fx){
@@ -218,6 +221,6 @@ function drawVale(){
   g.restore();
   if(!cave&&dark()>0){
     g.fillStyle="rgba(16,26,68,"+dark()*.39+")";g.fillRect(0,0,vw,vh);
-    if(forestReady)glow(campSite-45-clamp(p.x-vw/2,0,Math.max(0,1990-vw)),280-clamp(p.y-vh*.62,0,Math.max(0,560-vh)),85,"rgba(255,151,48,"+dark()*.52+")");
+    if(forestReady)glow(campSite-45-clamp(p.x-vw/2,0,Math.max(0,3170-vw)),280-clamp(p.y-vh*.62,0,Math.max(0,560-vh)),85,"rgba(255,151,48,"+dark()*.52+")");
   }
 }
