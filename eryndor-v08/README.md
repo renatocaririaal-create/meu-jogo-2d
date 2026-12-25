@@ -1,0 +1,82 @@
+# Eryndor V0.8 • Dança da Lâmina
+
+[Jogar no navegador](https://renatocaririaal-create.github.io/meu-jogo-2d/eryndor-v08/)
+
+A V0.7 permanece em sua pasta. A V0.8 importa elden07 ou uma partida anterior no mesmo navegador. A gravação usa elden08 e o cache tem prefixo eryndor-v08-.
+
+Segure a espada ou espaço para encadear golpes. A mira automática favorece o inimigo mais próximo. O pulso mantém o alcance em todas as direções. Na ponte, procure os saltadores e cuspidores e saia das marcas antes do impacto.
+
+Abra Mochila → Coroa de Bruma → Viajar para Bruma. Escolha uma técnica na guilda e derrote as duas sentinelas em qualquer ordem. Siga ao sul e vença Vésper. Volte à guilda para uma escolha permanente. Os selos são vinculados e ficam em Coroa de Bruma.
+
+O teste qa/bruma.py usa partidas preparadas e simula posições e intervalos entre golpes.
+
+## Guardiões da Fenda
+
+Toque no objetivo para ver a jornada e o bestiário. Após restaurar o sino, encontre Yara a sudeste da praça. Procure o javali ao sul do segundo slime e a mariposa ao norte do guardião. Complete a mina, o farol e o porto. Volte a Mira para selar a fenda e escolher permanentemente Guardião (+35 de vida) ou Arcanista (+14 de dano mágico).
+
+A curva de nível começa em 100 XP e cresce 45 por nível mais 6 vezes o quadrado dos níveis acima do terceiro. Inimigos seis níveis abaixo deixam de dar XP. A iluminação externa passa para o dia entre 4h e 6h e para a noite entre 18h e 20h. As minas continuam subterrâneas. A arte de Elden em Flor está integrada.
+
+Com o servidor local ativo, execute estes testes adicionais em perfis temporários. Ajuste o caminho do Chromium se necessário.
+
+```sh
+python qa/amanhecer.py http://127.0.0.1:8000/ /tmp/chromium
+python qa/progressao.py http://127.0.0.1:8000/ /tmp/chromium
+python qa/fenda.py http://127.0.0.1:8000/ /tmp/chromium
+```
+
+Os dois primeiros usam cenários preparados. O terceiro parte de um save da V0.5 com o farol e o porto concluídos e usa os controles para caçar, retornar e escolher a classe.
+
+## Maré de Âmbar
+
+Perto da praça em Elden, toque em Porto de Âmbar e embarque. Fale com Inês, acenda as lanternas a leste, vença Casco-Rei e volte até Inês. O broche reduz o intervalo entre pulsos de 3 s para 2 s. Saia pelo cais a oeste. O progresso das lanternas é permanente. Sair antes da vitória reinicia a vida do chefe.
+
+O teste `python qa/porto.py http://127.0.0.1:8000/ /tmp/chromium` usa um perfil com partida da V0.4 e percorre o porto com teclado e toque, incluindo recarga offline e entrega da pérola.
+
+## Coordenação
+
+Trabalhe em uma branch por tarefa a partir de main. Edite src e mantenha ordem.txt atualizado. A direção monta index.html e sw.js e integra as contribuições. Cada entrega precisa identificar revisão, testes, evidências e pendências.
+
+- [01 Direção](https://github.com/renatocaririaal-create/meu-jogo-2d/issues/1) • P0 • Isolar a versão e proteger partidas
+- [02 Arte](https://github.com/renatocaririaal-create/meu-jogo-2d/issues/2) • P1 • Renovar vegetação, caminhos e silhuetas
+- [03 Mundo](https://github.com/renatocaririaal-create/meu-jogo-2d/issues/3) • P1 • Corrigir colisões e abrir uma região vizinha
+- [04 Combate](https://github.com/renatocaririaal-create/meu-jogo-2d/issues/4) • P1 • Diferenciar inimigos e equilibrar progressão
+- [05 NPCs](https://github.com/renatocaririaal-create/meu-jogo-2d/issues/5) • P1 • Criar rotinas persistentes em Elden
+- [06 História](https://github.com/renatocaririaal-create/meu-jogo-2d/issues/6) • P0 • Validar entregas e preparar a continuação
+- [07 Economia](https://github.com/renatocaririaal-create/meu-jogo-2d/issues/7) • P0 • Garantir consistência de vendas e recompensas
+- [08 Interface](https://github.com/renatocaririaal-create/meu-jogo-2d/issues/8) • P1 • Corrigir Voltar e revisar mochila no celular
+- [09 Testes](https://github.com/renatocaririaal-create/meu-jogo-2d/issues/9) • P0 • Validar a versão integrada e documentar regressões
+
+## Validação local
+
+Nesta pasta, com Python 3, Playwright e Chromium instalados, execute em um terminal
+
+```sh
+python montar.py
+python montar.py --check
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+Em outro terminal, na mesma pasta
+
+```sh
+python qa/persistencia.py http://127.0.0.1:8000/
+python qa/transacoes.py http://127.0.0.1:8000/
+python qa/loja.py http://127.0.0.1:8000/
+python qa/smoke.py http://127.0.0.1:8000/
+python qa/realroute.py http://127.0.0.1:8000/
+```
+
+Os quatro primeiros testes usam cenários preparados. O último começa em uma partida nova e usa teclado e toque para completar o sino, entrar, sair e reentrar na mina, derrotar os lobos e o golem e voltar pelo diálogo do jogo. A segunda missão roda offline. A simulação de toque no Chromium não substitui o teste em iPhone físico.
+
+## A luz de volta
+
+Siga para oeste da praça e entre na Costa de Lúmen. Depois de concluir a mina, examine o farol com a runa. Para retornar, siga para leste. O setor salva a posição, o estado da luz e o grupo. Os moradores guardam o número de encontros por identidade em visits. O golem passa à segunda fase com metade da vida.
+
+Em um terminal com o servidor local em execução, teste também a costa e o tempo entre quadros. Substitua o caminho do executável conforme o ambiente.
+
+```sh
+python qa/lumen.py http://127.0.0.1:8000/ /tmp/chromium
+python qa/quadros.py http://127.0.0.1:8000/ /tmp/chromium atual
+```
+
+O teste de Lúmen prepara uma partida após a mina e percorre o caminho com os controles. O de quadros registra a mediana e o percentil 95 de 60 intervalos em milissegundos por tela. Para validar no iPhone 14 Pro, conferir as duas orientações, a área segura, os controles simultâneos, o retorno do segundo plano e a recarga offline após a primeira visita.
