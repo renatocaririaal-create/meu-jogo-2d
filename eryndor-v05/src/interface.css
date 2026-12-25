@@ -576,3 +576,9 @@ article.inventory .bag-controls button {
   #voyage {top:54px;font-size:11px;padding:7px 9px}
 }
 #card .route {color:#ffdc8c;line-height:1.7}
+@media(max-width:715px){
+  #voyage {left:50%;transform:translateX(-50%);top:127px;white-space:nowrap}
+}
+@media(min-width:716px) and (max-height:500px){
+  #voyage {top:66px}
+}
