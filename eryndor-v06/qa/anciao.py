@@ -14,7 +14,7 @@ with sync_playwright() as pw:
     ev=page.evaluate
     def tap(name):
         page.get_by_role('button',name=name,exact=True).tap()
-    page.wait_for_function("last>0 && woodland.naturalWidth && workshop.naturalWidth && navigator.serviceWorker.controller")
+    page.wait_for_function("last>0 && typeof mossGuardian==='function' && navigator.serviceWorker.controller")
     assert ev('valeFoes.length===0')
     tap('Bram');tap('Aceitar caçada')
     assert ev('valeFoes.length===1 && valeFoes[0].id===6')
@@ -23,7 +23,7 @@ with sync_playwright() as pw:
     assert ev('p.vale.moss===1 && p.gold===8 && !hasWin(6)')
     page.context.set_offline(True)
     assert page.reload().from_service_worker
-    page.wait_for_function("last>0 && woodland.naturalWidth")
+    page.wait_for_function("last>0 && valeFoes.length===1")
     ev('p.x=2780')
     page.keyboard.down(' ')
     try:

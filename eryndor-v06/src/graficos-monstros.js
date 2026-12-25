@@ -22,13 +22,12 @@ function slime(e) {
     g.strokeStyle = "#ffdfb4";
     g.stroke();
   }
-  if(!b&&woodland.naturalWidth){
-    const phase=e.warn>0?.58*(1-e.warn/.48):e.cd>.7?.58+.42*(.9-e.cd)/.2:-1;
-    woodlandFrame(e,false,phase);
-  }else{
+  const step=e.walking?Math.max(0,Math.sin(t*12+e.id)):0;
+  const crouch= e.warn>0?Math.sin(Math.PI*e.warn/(b?.85:.48)):0;
+  const spring=1+.12*step-.23*crouch;
   g.save();
-  g.translate(x, y);
-  g.scale(r / 11, h / 11);
+  g.translate(x, y-step*4);
+  g.scale(r/11/spring, h/11*spring);
   shape(
     "M-11 -6Q-10 -19 0 -21Q10 -19 11 -6C12 3 -12 3 -11 -6Z",
     e.flash > 0
@@ -62,7 +61,6 @@ function slime(e) {
     shape("M0 -25L2 -22L0 -19L-2 -22Z", "#e13962", "#fff3b9", 0.5);
   }
   g.restore();
-  }
   tag(
     x,
     y - r * 2 - (b ? 24 : 18),

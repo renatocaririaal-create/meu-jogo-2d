@@ -123,6 +123,10 @@ function interior() {
       box(x, y + 18, 21, 3, "#d59159");
     }
   }
+  shopWall(room.id);
+  g.fillStyle=fade(0,276,0,16,"#321b3077","#321b3000");
+  g.fillRect(202,276,236,16);
+  box(257,281,126,22,"#351f3060");
   hero(320, 282, color, "#9c643f", false, false);
   box(259, 277, 122, 22, wood);
   box(258, 273, 124, 12, "#db9657");
@@ -133,9 +137,6 @@ function interior() {
     glow(x + 3, 263, 28, "#ffe58fbb", "#ff9f3800");
   }
   tag(320, 238, room.host + " • " + room.verb, cream);
-  furnishing(room.id,false,177,200,100);
-  furnishing(room.id,true,363,200,100);
-  workshopLight();
   box(293, 416, 54, 14, "#432a2b");
   tag(320, 426, "↓ Saída", cream);
   if (p.party) hero(224, 342, people[1].c, people[1].h, false, false);
