@@ -28,4 +28,5 @@ caverna.js
 personagem.js
 vale.js
 vale-arte.js
+vale-paisagem.js
 inicio.js

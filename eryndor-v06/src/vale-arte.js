@@ -70,15 +70,14 @@ function paintVale(){
       return layer;
     }
     g.fillStyle=fade(0,0,0,210,"#6bc9de","#ffe6ac");g.fillRect(0,0,w,560);
-    for(let k=0;k<3;k++)for(let x=0;x<w+140;x+=83){
-      const h=65+R(83)+k*34;
-      g.beginPath();g.moveTo(x-170,250);g.lineTo(x,h);g.lineTo(x+155,250);
-      g.fillStyle=["#7196a6","#487a83","#36665d"][k];g.fill();
-    }
+    valeSky(w);
     g.fillStyle=fade(0,210,0,325,"#59764a","#b4c963");g.fillRect(0,210,w,350);
     for(let i=0;i<5500;i++)ellipse(R(w),210+R(335),1+R(6),.7+rand(),pick(["#f6db7d60","#34643e45","#f6ee9844"]),-.4);
     for(let i=0;i<680;i++)tuft(R(w),236+R(286),3+rand()*3,grass);
     for(let x=0;x<w+45;x+=46)g.drawImage(canopies[R(9)],x-56,143+R(30),112,116);
+    for(let i=0;i<18;i++)scenery(i%3,27+i*115,254+12*Math.sin(i),.78+.09*Math.cos(i),i%2);
+    for(const x of [13,318,407,854,1031,1313,1840,1940])
+      scenery(x%3,x,289,1.05,x%2);
     for(let i=0;i<4;i++){
       const x=160+i*500;
       if(i%2){
@@ -96,6 +95,13 @@ function paintVale(){
       house(x-62,277,99,i===1||i===2,false);house(x+57,285,105,i===1,false);
       for(let j=0;j<66;j++)flower(x-116+R(227),289+R(16),pick(["#ffb963","#fff7ca","#ed6f97"]));
     }
+    for(let i=0;i<4;i++){
+      const x=160+500*i;
+      scenery(7,x-108,309,.62);
+      scenery(5,x+104,304,.67,true);
+      scenery(7,x+5,300,.54,true);
+    }
+    scenery(3,campSite,298);
     for(const x of [520,1470]){
       ellipse(x,282,57,75,"#303448");
       ellipse(x,282,41,60,x===520?"#407b96":"#923f38");
@@ -115,7 +121,7 @@ function paintVale(){
       for(let j=0;j<3;j++)box(x-59,296+6*j,118,2,"#62505c");
     }
     for(let i=0;i<6;i++){
-      const x=[340,820,940,1240,1330,1850][i];
+      const x=[363,820,1050,1302,1380,1850][i];
       if(Math.abs(x-1470)<90)continue;
       g.save();g.translate(x,305);
       box(-3,-37,6,39,wood);box(-2,-37,2,37,"#c98a4c");
@@ -135,6 +141,13 @@ function paintVale(){
     }
     for(let x=0;x<w;x+=48)g.drawImage(x%5?canopies[R(9)]:blossoms,x-53,432+R(29),110,114);
     for(let i=0;i<360;i++)flower(R(w),406+R(31),pick(["#ff9aa1","#fff497","#edceff"]));
+    for(let i=0;i<22;i++){
+      const x=38+i*90+26*Math.sin(i*2.1);
+      scenery(4+Math.floor(2+1.98*Math.cos(13*i)),x,443+11*Math.sin(i*4),.52+.17*Math.sin(i),i%2);
+    }
+    for(let x=0;x<w;x+=116)scenery((x/116)%3,x,563,.89,x%232);
+    for(const x of [312,445,796,1288,1401,1550,1812,1918])
+      scenery(4+x%4,x,312,.48,x%2);
     if(p.vale.letter===3)tag(218,236,"Escola",cream);
     if(p.vale.route===1){ellipse(320,294,36,14,"#496477");ellipse(320,291,32,10,"#5fe0ee");glow(320,285,33,"#adfaff");}
     if(p.vale.route===2)glow(1715,267,60,"#ff9136");
@@ -187,6 +200,7 @@ function drawVale(){
   g.translate(-clamp(p.x-vw/2,0,Math.max(0,valeLayer.width/2-vw)), -clamp(p.y-vh*.62,0,Math.max(0,560-vh)));
   g.drawImage(valeLayer,0,0,valeLayer.width/2,560);
   if(!cave){
+    if(forestReady)campLight();else tag(campSite,270,"Acampamento",cream);
     for(const x of [520,1470])tag(x,214,x===520?vaults[0]:vaults[1],cream);
     for(let i=0;i<4;i++){
       const r=resident(i);
@@ -204,5 +218,6 @@ function drawVale(){
   g.restore();
   if(!cave&&dark()>0){
     g.fillStyle="rgba(16,26,68,"+dark()*.39+")";g.fillRect(0,0,vw,vh);
+    if(forestReady)glow(campSite-45-clamp(p.x-vw/2,0,Math.max(0,1990-vw)),280-clamp(p.y-vh*.62,0,Math.max(0,560-vh)),85,"rgba(255,151,48,"+dark()*.52+")");
   }
 }

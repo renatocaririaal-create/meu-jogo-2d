@@ -123,6 +123,7 @@ function resetVault(){
 }
 resetVault();
 function valeTarget(){
+  if(p.vale.zone===1 && dist(p,{x:campSite-20,y:315})<72)return {name:"Acampar",camp:true};
   if(p.vale.zone>1)return p.x<136?{name:"Sair",exit:true}:null;
   return [...villageNames.map((_,i)=>resident(i)), ...vaults.map((name,i)=>({name,x:520+950*i,y:315,zone:i+2}))]
     .find(r=>dist(p,r)<70);
@@ -130,6 +131,7 @@ function valeTarget(){
 function valeTalk(){
   const r=valeTarget();
   if(!r)return;
+  if(r.camp)return dialog("Fogueira de Aster","Recupere a vida e passe a noite no acampamento entre Aster e Brumas.",[["Descansar até amanhecer",()=>{p.hp=max();advanceValeDay();say("O dia amanheceu no vale") }]]);
   if(r.exit)return valeMove(1,p.vale.zone===2?520:1470);
   if(r.zone)return valeMove(r.zone,90);
   visitVale(r);
