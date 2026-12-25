@@ -1,0 +1,68 @@
+const start = {
+  x: 320,
+  y: 355,
+  hp: 100,
+  lv: 1,
+  xp: 0,
+  gold: 0,
+  q: 0,
+  k: 0,
+  items: {},
+  party: false,
+  dead: [],
+  time: 9,
+  pots: 1,
+  armor: 0,
+  blade: 0,
+  maxArmor: 0,
+  maxBlade: 0,
+  job: 0,
+  count: 0,
+  mail: 0,
+  caveQuest: 0,
+  inCave: false,
+};
+let p = structuredClone(start),
+  saved = true;
+try {
+  const current =
+    localStorage.getItem("elden31") || localStorage.getItem("elden3");
+  if (current) Object.assign(p, JSON.parse(current));
+  else {
+    const candidates = ["eldenEquipe", "elden2", "elden1"]
+      .map((key) => JSON.parse(localStorage.getItem(key)))
+      .filter(Boolean);
+    const score = (a) =>
+      (a.q || 0) * 1000000 +
+      (a.lv || 1) * 1000 +
+      (a.xp || 0) * 10 +
+      (a.job || 0) +
+      (a.mail || 0);
+    Object.assign(p, candidates.sort((a, b) => score(b) - score(a))[0]);
+  }
+} catch {}
+let ally = { x: p.x - 22, y: p.y },
+  save = () => {
+    try {
+      localStorage.setItem(
+        "elden31",
+        JSON.stringify(room ? { ...p, x: room.x, y: room.y + 13 } : p),
+      );
+    } catch {
+      saved = false;
+    }
+  },
+  max = () => 80 + p.lv * 20,
+  dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+let keys = {},
+  v = [0, 0],
+  held = false,
+  near,
+  cd = 0,
+  magic = 0,
+  aid = 0,
+  fx = [],
+  toast = 0,
+  walk = false,
+  paused = () => !$("modal").hidden;
