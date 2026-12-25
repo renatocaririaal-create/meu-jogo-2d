@@ -24,7 +24,7 @@ function journey(){
     (current?current[2]:"Elden está segura. Você pode continuar explorando e cumprir os contratos da guilda.")+
     '<div class="journey">'+steps.map(([done,title],i)=>'<span class="'+(done?"done":"")+'">'+(done?"✓ ":i+1+". ")+title+'</span>').join("")+'</div>'+
     'Nível '+p.lv+' • '+p.xp+' / '+nextLevel()+' XP'+(p.vocation?" • "+p.vocation:""),
-    [["Mapa e missões",()=>guide(journey)],["Bestiário",bestiary]]);
+    [["Vale de Aster",valeMenu],["Mapa e missões",()=>guide(journey)],["Bestiário",bestiary]]);
 }
 function bestiary(){
   dialog("Caderno de Yara",
@@ -46,7 +46,7 @@ function chooseClass(){
     "As luzes do porto e do farol se alinham. As marcas das feras se encaixam no sino e a passagem para o seu mundo se abre. Você escolhe ficar para proteger Elden. Qual será seu juramento?<br><br><strong>Escolha permanente</strong>",
     [["Guardião • +35 de vida",seal("Guardião")],["Arcanista • +14 de magia",seal("Arcanista")]]);
 }
-const spellDamage=()=>28+p.lv*4+(p.vocation==="Arcanista"?14:0);
+const spellDamage=()=>valePower(true)+28+p.lv*4+(p.vocation==="Arcanista"?14:0);
 const beasts=[
   {name:"Javali de ferro",x:815,y:492,life:125,bit:1},
   {name:"Mariposa lunar",x:1090,y:202,life:108,bit:2}

@@ -954,7 +954,7 @@ for (let i = 0; i < 18; i++) {
 }
 fence(568, 317, 9);
 fence(568, 371, 9);
-function house(x, y, w, blue = false) {
+function house(x, y, w, blue = false, solid = true) {
   let roof = blue
     ? ["#283c54", "#345475", "#43739a", "#69acbb"]
     : ["#702e37", "#ad4033", "#d75c39", "#ff9052"];
@@ -1023,7 +1023,7 @@ function house(x, y, w, blue = false) {
           cream,
         );
     }
-  blocks.push({ x, y: y + 4, w: w / 2, h: 85 });
+  if(solid) blocks.push({ x, y: y + 4, w: w / 2, h: 85 });
 }
 for (let x of [164, 320, 484]) house(x, 258, x === 320 ? 124 : 96, x === 320);
 for (let x of [165, 477]) house(x, 527, 104, x === 165);
@@ -1920,6 +1920,7 @@ const quest = () =>
   ][p.q];
 function interact() {
   if (paused()) return;
+  if(p.vale.zone) return valeTalk();
   if (p.harbor) return harborTalk();
   if (p.coast) return coastAction();
   if (coastalGate()) return crossCoast(true);
@@ -2103,7 +2104,7 @@ function advanceQuests(e) {
 // economia.js
 const weapons = ["Espada de viajante", "Sabre de Elden", "Lâmina solar"],
   armors = ["Túnica", "Colete de couro", "Cota de aço"];
-const dmg = () => 10 + p.lv * 3 + p.blade * 7 + (p.caveQuest === 3 ? 6 : 0);
+const dmg = () => valePower(false) + 10 + p.lv * 3 + p.blade * 7 + (p.caveQuest === 3 ? 6 : 0);
 
 function purchase(cost, fn) {
   if (p.gold < cost) return say("Faltam " + (cost - p.gold) + " moedas");
@@ -2251,6 +2252,7 @@ function attack(m) {
   else cd = 0.39;
   let r = m ? 83 : 46;
   fx.push({ x: p.x, y: p.y - 12, r, m, life: 0.28 });
+  if(p.vale.zone) return hitVale(m,r);
   if (p.harbor) return hitCrab(m,r);
   if(p.inCave)return hitCave(m,r);
   hitBeasts(m,r);
@@ -2351,6 +2353,10 @@ function itemIcon(nome) {
   }
   oval(24, 41, 15, 2.5, "#07122655");
   switch (String(nome).trim().toLowerCase()) {
+    case "anel da geada":
+      oval(24,29,14,13,gold,ink);oval(24,29,9,8,ink);gem(24,14,11,"#acffff","#2983cf");star(18,10);break;
+    case "sol de aster":
+      path("M5 9L24 18L43 9L34 27L24 43L14 27Z",gold,ink);gem(24,24,10,"#fff49b","#e74921");star(25,22,6);break;
     case "pérola da maré":
       path("M4 21Q24 -5 44 21L35 39H13Z","#915494",ink,2);
       line("M9 18L21 36M39 18L27 36M24 10V33","#ffc7c5",2);
@@ -2697,7 +2703,7 @@ function dialog(name, msg, actions = [], back = () => {}) {
   $("card").className = "";
   $("card").scrollTop = 0;
   $("card").innerHTML =
-    "<small>ERYNDOR &nbsp; ◆ &nbsp; V0.6 • " + (p.harbor ? "ÂMBAR" : p.coast ? "LÚMEN" : p.inCave ? "MINA" : "ELDEN") + "</small><h2>" +
+    "<small>ERYNDOR &nbsp; ◆ &nbsp; V0.6 • " + (p.vale.zone ? "ASTER" : p.harbor ? "ÂMBAR" : p.coast ? "LÚMEN" : p.inCave ? "MINA" : "ELDEN") + "</small><h2>" +
     name +
     "</h2><p>" +
     msg +
@@ -2739,6 +2745,7 @@ function bag() {
   let opts = [
     ["Equipamento", gear],
     ["Personagem", () => customize(bag)],
+    ["Vale de Aster", valeMenu],
     ["Mapa e missões", () => guide(bag)],
   ];
   if (p.pots)
@@ -2755,7 +2762,8 @@ function bag() {
     [
       "Voltar à praça",
       () => {
-        relocate(320, 353);
+        if(p.vale.zone) valeMove(0,320,353);
+        else relocate(320, 353);
       },
     ],
     [
@@ -2808,6 +2816,7 @@ function bag() {
   card.append(controls);
 }
 function guide(back) {
+  if(p.vale.zone)return valeMenu();
   dialog(
     (p.harbor ? "Porto de Âmbar · " : "Vila de Elden · ") + clock(),
     "<strong>Norte</strong>　Forja · Guilda · Loja<br><strong>Sul</strong>　Pousada · Botica<br><strong>Leste</strong>　Ponte e bosque<br><strong>Oeste</strong>　Costa de Lúmen<br><br>" +
@@ -2851,7 +2860,7 @@ function showAction() {
   else if (near) $("use").textContent = "Falar • " + near.name;
 }
 
-$("task").onclick = () => (door || atGate() ? interact() : journey());
+$("task").onclick = () => p.vale.zone ? valeMenu() : (door || atGate() ? interact() : journey());
 $("bag").onclick = bag;
 $("use").onclick = interact;
 
@@ -3010,7 +3019,7 @@ function drawCoast() {
 // porto.js
 // Setor independente. Só o avanço da missão e as lanternas entram na partida.
 let portCanvas = null;
-const canSail = () => !p.harbor && !p.coast && !p.inCave && !room &&
+const canSail = () => !p.vale.zone && !p.harbor && !p.coast && !p.inCave && !room &&
   p.x<535 && p.x>115 && p.y>265 && p.y<445;
 const ports = [
   {id:"ines",name:"Inês",x:151,y:342,c:"#b43546",h:"#f7ad60"},
@@ -3327,7 +3336,7 @@ function journey(){
     (current?current[2]:"Elden está segura. Você pode continuar explorando e cumprir os contratos da guilda.")+
     '<div class="journey">'+steps.map(([done,title],i)=>'<span class="'+(done?"done":"")+'">'+(done?"✓ ":i+1+". ")+title+'</span>').join("")+'</div>'+
     'Nível '+p.lv+' • '+p.xp+' / '+nextLevel()+' XP'+(p.vocation?" • "+p.vocation:""),
-    [["Mapa e missões",()=>guide(journey)],["Bestiário",bestiary]]);
+    [["Vale de Aster",valeMenu],["Mapa e missões",()=>guide(journey)],["Bestiário",bestiary]]);
 }
 function bestiary(){
   dialog("Caderno de Yara",
@@ -3349,7 +3358,7 @@ function chooseClass(){
     "As luzes do porto e do farol se alinham. As marcas das feras se encaixam no sino e a passagem para o seu mundo se abre. Você escolhe ficar para proteger Elden. Qual será seu juramento?<br><br><strong>Escolha permanente</strong>",
     [["Guardião • +35 de vida",seal("Guardião")],["Arcanista • +14 de magia",seal("Arcanista")]]);
 }
-const spellDamage=()=>28+p.lv*4+(p.vocation==="Arcanista"?14:0);
+const spellDamage=()=>valePower(true)+28+p.lv*4+(p.vocation==="Arcanista"?14:0);
 const beasts=[
   {name:"Javali de ferro",x:815,y:492,life:125,bit:1},
   {name:"Mariposa lunar",x:1090,y:202,life:108,bit:2}
@@ -3458,9 +3467,11 @@ function update(dt) {
     n = Math.max(1, Math.hypot(dx, dy)),
     speed = (dt * 104) / n;
   walk = !!(dx || dy);
+  if(p.time+dt/15>=24)p.vale.days++;
   p.time = (p.time + dt / 15) % 24;
   routines();
   let [sx, sy] = motion(dx * speed, dy * speed, dt);
+  if(p.vale.zone) return valeStep(dt,sx,sy);
   if (p.harbor) return harborStep(dt,sx,sy);
   if (p.coast) return coastStep(dt,sx,sy);
   if (p.inCave) return caveStep(dt, sx, sy);
@@ -3588,8 +3599,9 @@ function draw(ms) {
   $("dash").hidden = !!room || p.coast;
   $("dash").style.opacity = dashDelay > 0 ? 0.46 : 1;
   $("use").classList.toggle("portal", atGate() || p.inCave);
-  $("voyage").hidden=!canSail();
-  if (p.harbor) drawHarbor();
+  $("voyage").hidden=!!p.vale.zone || !canSail();
+  if(p.vale.zone) drawVale();
+  else if (p.harbor) drawHarbor();
   else if (p.coast) drawCoast();
   else if (p.inCave) drawCave();
   else if (room) interior();
@@ -3787,7 +3799,9 @@ function draw(ms) {
   if(!room&&!door&&!p.inCave&&!p.harbor&&!p.coast&&p.beacon&&p.caveQuest===3){
     label="<small>GUARDIÕES DA FENDA</small>"+(p.vocation?"Fenda selada ✓":p.tide!==3?"Embarque na praça":p.hunt!==3?huntHint():"Fale com Mira");
   }
-  $("roleName").textContent=p.profile.name||p.vocation||"Viajante";
+  if(p.vale.zone) label=valeLabel();
+  if(!room && !p.inCave && p.vale.zone<2) drawWeather();
+  $("roleName").textContent=p.profile.name||secretPath()||p.vocation||"Viajante";
   if (old !== label) {
     $("task").innerHTML = old = label;
   }
@@ -4386,7 +4400,7 @@ function drawCrystalGolem(e) {
 }
 
 // caverna.js
-const atGate = () =>
+const atGate = () => !p.vale.zone &&
   !room && !p.inCave && Math.hypot(p.x - 1200, p.y - 350) < 49;
 const atExit = () => Math.hypot(p.x - 85, p.y - 290) <= 45;
 function chapter() {
@@ -4605,6 +4619,411 @@ function customize(back){
   portrait($("preview"),draft);
 }
 $("stats").onclick=()=>{if(!paused())customize()};
+
+// vale.js
+// O vale usa a mesma partida. O equipamento vinculado não entra no estoque de venda.
+p.vale={zone:0, victories:0, ring:false, sun:false, route:0, letter:0,
+  steel:0, rune:0, days:0, ...p.vale};
+const valleyTowns=["Vila do Trevo","Cidade de Aster","Vila das Brumas","Cidade de Solária"];
+const vaults=["Cripta de Gelo","Templo Solar"];
+const villageNames=["Iara","Nilo","Sena","Ravi"];
+const professions=[["Aprendiz","Curandeira","Mestra"],["Mensageiro","Escriba","Cronista"],
+  ["Batedora","Patrulheira","Capitã"],["Ferreiro","Armeiro","Mestre da forja"]];
+const hasWin=i=>!!(p.vale.victories & (1<<i));
+const talentPoints=()=>[0,1,2,3].filter(hasWin).length-p.vale.steel-p.vale.rune;
+function secretPath(){
+  const a=p.vale;
+  if(!a.route || a.letter!==3 || a.steel+a.rune!==4)return "";
+  return a.route===1?"Sentinela do Vale":"Oráculo Solar";
+}
+function valePower(m){
+  const a=p.vale;
+  return (m?a.rune*6+(a.ring?8:0):a.steel*4+(a.sun?12:0))+
+    (secretPath()===(m?"Oráculo Solar":"Sentinela do Vale")?10:0);
+}
+function valeMenu(){
+  const a=p.vale,actions=[];
+  if(!a.zone) actions.push(["Viajar para o vale",()=>{
+    if(room||p.inCave||p.coast||p.harbor||p.x>=600)return say("Viaje da vila de Elden");
+    a.home=[p.x,p.y];
+    valeMove(1,112);
+  }]);
+  else if(a.zone===1)actions.push(["Voltar a Elden",()=>valeMove(0,...(a.home||[320,355]))]);
+  else actions.push(["Sair da masmorra",()=>valeMove(1,a.zone===2?520:1470)]);
+  actions.push(["Talentos e relíquias",talents],["Moradores",villagers]);
+  const text=[
+    "De oeste para leste → Trevo · Cripta (520) · Aster · Brumas · Templo (1470) · Solária.",
+    !a.zone?"Abra este painel na vila de Elden para viajar.":"Toque no objetivo para consultar a rota ou voltar.",
+    !a.letter?"Carta de Iara • Fale com Iara no Trevo.":a.letter===1?"Entregue a carta a Nilo em Aster.":a.letter===2?"Leve a resposta a Iara no Trevo.":"✓ A carta chegou. A escola abriu no Trevo.",
+    !a.route?"Duas auroras • Vença os dois chefes e procure Ravi em Solária.":a.route===1?"✓ As nascentes voltaram. Iara cura os viajantes.":"✓ A forja acendeu. Ravi reforça sua defesa no vale (+4).",
+    "Segredo • Conclua as duas histórias e aprenda os quatro talentos."
+  ];
+  dialog("Vale de Aster",text.join("<br><br>"),actions);
+}
+function talents(){
+  const a=p.vale, actions=[];
+  for(const [key,name,skills] of [["steel","Aço",["Fio vivo","Corte duplo"]],["rune","Runas",["Faísca","Trovão"]]]){
+    if(a[key]<2 && talentPoints()>0)actions.push(["Aprender "+skills[a[key]],()=>{
+      if(talentPoints()>0&&a[key]<2)a[key]++;
+      talents();
+    }]);
+  }
+  for(const [id,key,name] of [[1,"ring","Anel da Geada"],[3,"sun","Sol de Aster"]]){
+    if(hasWin(id))actions.push([(a[key]?"Remover ":"Equipar ")+name,()=>{a[key]=!a[key];talents()}]);
+  }
+  dialog("Talentos e relíquias","Cada inimigo único concede um ponto. Disponíveis • "+talentPoints()+
+    "<br><br>Aço "+a.steel+"/2 · +4 por grau na espada<br>Fio vivo → Corte duplo"+
+    "<br><br>Runas "+a.rune+"/2 · +6 por grau no pulso<br>Faísca → Trovão"+
+    "<br><br>"+(hasWin(1)?tile("Anel da Geada","Raro · +8 no pulso",a.ring?"Em uso":""):"Anel raro • Cripta")+
+    "<br>"+(hasWin(3)?tile("Sol de Aster","Lendário · +12 na espada",a.sun?"Em uso":""):"Amuleto lendário • Templo")+
+    "<br>"+(secretPath()?secretPath()+(a.route===1?" • +10 na espada":" • +10 no pulso"):"Classe secreta bloqueada")+
+    "<br>Espada "+dmg()+" · Pulso "+spellDamage(),actions,valeMenu);
+}
+function resident(i){
+  const a=p.vale,night=p.time<6||p.time>=20;
+  const rank=Math.min(2,Math.floor(a.days/2)+Number(i<2?a.letter===3:!!a.route));
+  const x=160+500*i+52*Math.sin(p.time*Math.PI/3+i);
+  return {i,x,y:320+18*Math.sin((p.time-8)*Math.PI/12),name:villageNames[i],job:professions[i][rank],
+    task:night?"Em casa":p.time<12?["Colhendo ervas","Levando cartas","Em ronda","Na forja"][i]:"Na feira"};
+}
+function villagers(){
+  dialog("Vida no vale","Dia "+(p.vale.days+1)+" • Os moradores avançam de ofício a cada dois dias e com sua ajuda.<br><br>"+
+    villageNames.map((n,i)=>{const r=resident(i);return n+" · "+r.job+"<br>"+valleyTowns[i]+" · "+r.task}).join("<br><br>"),[],valeMenu);
+}
+function visitVale(r){
+  const a=p.vale,i=r.i,actions=[];
+  let line=r.task+" • "+r.job;
+  function letter(stage){
+    if(a.letter!==stage)return;
+    a.letter++;valeLayer=null;
+    if(stage===2){p.gold+=45;say("Escola inaugurada • +45 moedas")}
+    else say(stage?"Volte a Iara":"Procure Nilo em Aster →");
+  }
+  if(i===0){
+    line+=["<br>Queremos abrir uma escola. Leve meu pedido de livros a Nilo?", "<br>Nilo mora na cidade de Aster, a leste.", "<br>Os livros chegaram! Posso abrir a escola.", "<br>As crianças já leem as cartas dos viajantes."][a.letter];
+    if(!a.letter)actions.push(["Levar a carta",()=>letter(0)]);
+    if(a.letter===2)actions.push(["Entregar resposta",()=>letter(2)]);
+  }
+  if(i===1&&a.letter===1){
+    line="<br>Separei os livros do arquivo. Diga a Iara que a escola já pode abrir.";
+    actions.push(["Receber resposta",()=>letter(1)]);
+  }
+  if(i===2)line+="<br>Saia dos círculos vermelhos na cripta. Contra a serpente, esquive para cima ou para baixo.";
+  if(i===3&&!a.route){
+    line+="<br>A chama de dois guardiões pode alimentar a nascente ou a forja. A água cura no Trevo. A forja reduz o dano recebido no vale em 4. A escolha é permanente.";
+    if(hasWin(1)&&hasWin(3))for(const route of [1,2])
+      actions.push([route===1?"Nascentes • Sentinela":"Forja • Oráculo",()=>{
+        if(a.route)return;valeLayer=null;
+        a.route=route;
+        say(route===1?"A água voltou ao Trevo":"A forja de Solária despertou");
+      }]);
+    else line+="<br>Derrote os dois chefes primeiro.";
+  }
+  if(a.route)line+=a.route===1?"<br>A água voltou, mas a forja está fria.":"<br>A guarda tem armas novas, mas a fonte secou.";
+  if(i===0&&a.route===1)actions.push(["Água da fonte",()=>{p.hp=max();say("Vida restaurada")}]);
+  if(i===0||i===3)actions.push(["Descansar",()=>{p.hp=max();advanceValeDay();say("Amanheceu no vale")}]);
+  dialog(r.name,line,actions);
+}
+function advanceValeDay(){p.time=7;p.vale.days++}
+let valeLayer,valeFoes=[];
+function valeMove(zone,x,y=343){
+  p.vale.zone=zone;
+  p.x=x;p.y=y;ally={x:x-20,y};
+  dashTime=0;fx=[];near=door=null;resetInput();
+  valeLayer=null;resetVault();
+}
+function resetVault(){
+  const zone=p.vale.zone;
+  valeFoes=[];
+  if(zone<2)return;
+  for(let j=0;j<2;j++){
+    const id=(zone-2)*2+j;
+    if(hasWin(id))continue;
+    const hp=[64,180,98,280][id]+Math.min(24,p.lv)*(j?10:3);
+    valeFoes.push({id,x:j?690:315,y:340,hp,max:hp,wait:.5,wind:0,
+      name:["Morcego polar","Rei da Geada","Escorpião","Serpente solar"][id]});
+  }
+}
+resetVault();
+function valeTarget(){
+  if(p.vale.zone>1)return p.x<136?{name:"Sair",exit:true}:null;
+  return [...villageNames.map((_,i)=>resident(i)), ...vaults.map((name,i)=>({name,x:520+950*i,y:315,zone:i+2}))]
+    .find(r=>dist(p,r)<70);
+}
+function valeTalk(){
+  const r=valeTarget();
+  if(!r)return;
+  if(r.exit)return valeMove(1,p.vale.zone===2?520:1470);
+  if(r.zone)return valeMove(r.zone,90);
+  visitVale(r);
+}
+function valeStep(dt,dx,dy){
+  const dungeon=p.vale.zone>1;
+  p.x=clamp(p.x+dx,60,dungeon?850:1910);
+  p.y=clamp(p.y+dy,dungeon?253:294,dungeon?435:409);
+  const target=valeTarget();
+  $("use").hidden=!target;
+  $("use").textContent=target?.name||"";
+  if(held||keys[" "])attack(false);
+  fx=fx.filter(f=>(f.life-=dt)>0);
+  followCompanion(dt);
+  for(const e of valeFoes){
+    if(e.wind>0){
+      e.wind-=dt;
+      if(e.wind<=0){
+        const hit=e.id===3?Math.abs(p.y-e.ty)<28:dist(p,{x:e.tx,y:e.ty})<e.radius;
+        if(hit&&dashTime<=0){
+          p.hp-=Math.max(2,[10,23,15,34][e.id]-3*p.armor-(p.vale.route===2?4:0));
+          if(p.hp<=0){
+            p.hp=max();valeMove(1,p.vale.zone===2?520:1470);
+            say("Sena resgatou você");save();return;
+          }
+        }
+        e.wait=1.15;
+      }
+      continue;
+    }
+    e.wait-=dt;
+    const d=dist(e,p);
+    if(d>230)continue;
+    if(d<(e.id%2?115:38)&&e.wait<=0){
+      e.tx=p.x;e.ty=p.y;e.radius=e.id===1?48:33;e.wind=e.id%2?.95:.65;
+    }else if(d>26){
+      const k=dt*(e.id%2?34:53)/d;
+      e.x+=(p.x-e.x)*k;e.y+=(p.y-e.y)*k;
+    }
+  }
+}
+function hitVale(m,r){
+  for(const e of valeFoes){
+    if(dist(e,p)>r+8||hasWin(e.id))continue;
+    e.hp-=m?spellDamage():dmg();
+    if(e.hp>0)continue;
+    p.vale.victories|=1<<e.id;
+    if(e.id===1)p.vale.ring=true;
+    if(e.id===3)p.vale.sun=true;
+    grantXP(e.id%2?60:20,e.id+4);
+    say(["Morcego vencido","Anel da Geada equipado","Escorpião vencido","Sol de Aster equipado"][e.id]+" • +1 talento");
+    save();
+  }
+  valeFoes=valeFoes.filter(e=>!hasWin(e.id));
+}
+function valeLabel(){
+  const z=p.vale.zone;
+  const name=z>1?vaults[z-2]:valleyTowns[clamp(Math.round((p.x-160)/500),0,3)];
+  return "<small>"+name+" • "+(z>1?"Subsolo":weatherName())+"</small>"+
+    (z>1?(valeFoes.length?"Inimigos • "+valeFoes.length:"Área limpa ✓ · Sair"):Math.round(p.x)+" · Rota e talentos");
+}
+
+// vale-arte.js
+function weatherName(){
+  const slot=Math.floor(p.time/3);
+  return ["Chuva","Limpo","Limpo","Limpo","Chuva","Tempestade","Limpo","Limpo"][(slot+p.vale.days*3)%8];
+}
+function drawWeather(){
+  const sky=weatherName();
+  if(sky==="Limpo")return;
+  const storm=sky==="Tempestade";
+  g.save();
+  g.globalAlpha=Math.min(1, (p.time%3)*7, (3-p.time%3)*7);
+  g.fillStyle=storm?"#1729523b":"#28496019";
+  g.fillRect(0,0,vw,vh);
+  g.strokeStyle="#d0f3ff88";g.lineWidth=.75;g.beginPath();
+  for(let j=0;j<(storm?186:90);j++){
+    const x=(j*151+vw-(t*(storm?92:42))%vw)%vw,y=(j*53+t*(250+j%5*18))%vh;
+    g.moveTo(x,y);g.lineTo(x-(storm?6:2),y+9+j%7);
+  }
+  g.stroke();
+  if(storm&&t%9<.8&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+    g.globalAlpha*=Math.sin(t%9*Math.PI/.8)*.45;
+    glow(vw*.65,0,vh*.7,"#e2faff","#e2faff00");
+    shape("M120 0L96 36L110 33L88 70",null,"#edfaff",1.6);
+  }
+  g.restore();
+}
+function paintVale(){
+  const layer=document.createElement("canvas"),prior=g,oldSeed=seed;
+  const z=p.vale.zone,cave=z>1,ice=z===2,w=cave?930:1990;
+  seed=3748*z;
+  layer.width=w*2;layer.height=1120;
+  g=layer.getContext("2d");g.scale(2,2);
+  try{
+    if(cave){
+      g.fillStyle=fade(0,0,0,560,ice?"#102640":"#301a31","#0c1427");
+      g.fillRect(0,0,w,560);
+      for(let y=216;y<464;y+=22)for(let x=-35;x<w;x+=42){
+        box(x+y%4*10,y,41,21,ice?pick(["#345265","#29465c","#335569"]):pick(["#583641","#674049","#70484b"]));
+        box(x+y%4*10,y,40,1,"#fff7d830");
+      }
+      for(let x=0;x<w;x+=14){
+        const h=24+R(100);
+        g.save();g.translate(x,228+R(15));
+        shape("M-22 6L-14 -"+h+"L4 -"+(h+25)+"L23 -9L14 8Z",ice?"#193652":"#482439",ink);
+        g.restore();
+      }
+      for(let x=45;x<w;x+=132){
+        const c=ice?"#77f7ff":"#ff9932";
+        glow(x,214,85,c+"68");
+        g.save();g.translate(x,230);
+        shape("M0 3L-11 -28L0 -52L12 -30Z",c,ink);
+        shape("M0 0L0 -50L11 -29Z",ice?"#436db3":"#c53937");
+        shape("M-10 -28L0 -49L-3 -26Z","#fff9db");g.restore();
+        glow(x,466,58,c+"44");
+      }
+      // Ladrilhos gastos e o selo de cada guardião.
+      for(let i=0;i<1500;i++)ellipse(R(w),240+R(210),rand()*3,.6, pick(["#ffdbba17","#13182924"]));
+      g.save();g.translate(690,344);g.scale(1,.72);
+      g.strokeStyle=ice?"#75eaff61":"#ffb75066";
+      for(const radius of [82,88,100]){
+        g.lineWidth=radius===88?3:1;
+        g.beginPath();g.arc(0,0,radius,0,Math.PI*2);g.stroke();
+      }
+      for(let i=0;i<12;i++){
+        g.rotate(Math.PI/6);
+        shape("M0 78L-5 62L0 47L5 62Z",ice?"#8efaff46":"#ffa33859");
+        box(-2,92,4,4,cream);
+      }
+      g.restore();
+      for(let i=0;i<650;i++)ellipse(R(w),452+R(65),2+R(17),4+R(11),pick(["#10182d","#213045","#19233a"]));
+      return layer;
+    }
+    g.fillStyle=fade(0,0,0,210,"#6bc9de","#ffe6ac");g.fillRect(0,0,w,560);
+    for(let k=0;k<3;k++)for(let x=0;x<w+140;x+=83){
+      const h=65+R(83)+k*34;
+      g.beginPath();g.moveTo(x-170,250);g.lineTo(x,h);g.lineTo(x+155,250);
+      g.fillStyle=["#7196a6","#487a83","#36665d"][k];g.fill();
+    }
+    g.fillStyle=fade(0,210,0,325,"#59764a","#b4c963");g.fillRect(0,210,w,350);
+    for(let i=0;i<5500;i++)ellipse(R(w),210+R(335),1+R(6),.7+rand(),pick(["#f6db7d60","#34643e45","#f6ee9844"]),-.4);
+    for(let i=0;i<680;i++)tuft(R(w),236+R(286),3+rand()*3,grass);
+    for(let x=0;x<w+45;x+=46)g.drawImage(canopies[R(9)],x-56,143+R(30),112,116);
+    for(let i=0;i<4;i++){
+      const x=160+i*500;
+      if(i%2){
+        for(const side of [-1,1]){
+          g.save();g.translate(x+side*122,270);
+          box(-23,-107,46,107,"#b98e77");box(-18,-107,27,107,"#f3d0a3");
+          shape("M-32 -105L0 -170L32 -105Z",i===1?"#344b83":"#af4036",ink);
+          box(-2,-186,3,21,wood);
+          shape("M0 -186L28 -180L0 -173Z","#f8bb48",ink);
+          for(let y=-89;y<-20;y+=30)box(-4,y,8,17,"#342943");
+          g.restore();
+        }
+        house(x,227,145,i===1,false);
+      }
+      house(x-62,277,99,i===1||i===2,false);house(x+57,285,105,i===1,false);
+      for(let j=0;j<66;j++)flower(x-116+R(227),289+R(16),pick(["#ffb963","#fff7ca","#ed6f97"]));
+    }
+    for(const x of [520,1470]){
+      ellipse(x,282,57,75,"#303448");
+      ellipse(x,282,41,60,x===520?"#407b96":"#923f38");
+      ellipse(x,289,34,52,"#101625");
+      glow(x,292,55,x===520?"#4fe6ffc9":"#ffa442bf");
+      for(let i=0;i<13;i++){
+        g.save();g.translate(x,280);g.scale(1,1.35);
+        g.rotate((i-6)*Math.PI/13);g.translate(0,-49);
+        shape("M-6 -7L6 -7L5 6H-5Z",i%2?"#687686":"#8292a1",ink);
+        box(-4,-6,8,1,"#dfddd0");g.restore();
+      }
+      for(const side of [-1,1]){
+        box(x+side*49-8,272,16,23,"#607180");
+        box(x+side*49-10,268,20,6,"#a7aaac");
+      }
+      box(x-59,293,118,18,"#c0afa0");
+      for(let j=0;j<3;j++)box(x-59,296+6*j,118,2,"#62505c");
+    }
+    for(let i=0;i<6;i++){
+      const x=[340,820,940,1240,1330,1850][i];
+      if(Math.abs(x-1470)<90)continue;
+      g.save();g.translate(x,305);
+      box(-3,-37,6,39,wood);box(-2,-37,2,37,"#c98a4c");
+      shape("M-21 -36H16L24 -29L16 -22H-21Z","#754631",ink);
+      shape("M-12 -29H13L9 -33M13 -29L9 -25",null,cream,1.5);
+      g.restore();
+    }
+    for(const [width,c] of [[64,"#846a38"],[59,"#bc8e50"],[54,"#e5be7e"]]){
+      g.beginPath();
+      for(let x=-15;x<w+25;x+=5)g.lineTo(x,352+7*Math.sin(x/112)+Math.sin(x/13));
+      g.strokeStyle=c;g.lineWidth=width;g.stroke();
+    }
+    for(let i=0;i<2800;i++){
+      const x=R(w),y=352+7*Math.sin(x/112)+R(50)-25;
+      ellipse(x,y,rand()*4,.4+rand(),pick(["#ffe5a5","#c48d5966","#fff0bb99"]));
+      if(i%14===0)stone(x,y,4,2,rand()-.5);
+    }
+    for(let x=0;x<w;x+=48)g.drawImage(x%5?canopies[R(9)]:blossoms,x-53,432+R(29),110,114);
+    for(let i=0;i<360;i++)flower(R(w),406+R(31),pick(["#ff9aa1","#fff497","#edceff"]));
+    if(p.vale.letter===3)tag(218,236,"Escola",cream);
+    if(p.vale.route===1){ellipse(320,294,36,14,"#496477");ellipse(320,291,32,10,"#5fe0ee");glow(320,285,33,"#adfaff");}
+    if(p.vale.route===2)glow(1715,267,60,"#ff9136");
+    return layer;
+  }finally{g=prior;seed=oldSeed}
+}
+function valeMonster(e){
+  if(e.wind>0){
+    if(e.id===3)box(0,e.ty-28,930,56,"#ff503b91");
+    else ellipse(e.tx,e.ty,e.radius,e.radius,"#fe454775");
+  }
+  g.save();g.translate(e.x,e.y);
+  ellipse(0,0,19,5,shade);
+  const bob=Math.sin(t*6)*2;
+  g.translate(0,bob-15);
+  if(e.id===0){
+    for(const d of [-1,1]){
+      g.save();g.scale(d,1);g.rotate(bob*.19);
+      shape("M3 3Q17 -22 34 -11Q28 -7 30 4Q20 0 18 10L6 6Z","#8273d1",ink);g.restore();
+    }
+    shape("M-12 -18L-3 -10L3 -10L12 -18L10 6L0 13L-10 6Z","#49365f",ink);
+  }else if(e.id===1){
+    shape("M-32 14L-22 -22L0 -38L22 -22L32 14L0 5Z","#327dad",ink);
+    shape("M-20 -21L-25 -49L-9 -37L0 -57L10 -37L25 -49L20 -21Z","#9bfaff",ink);
+    shape("M-14 -21H14L10 -1L0 9L-10 -1Z","#192849",ink);
+    for(const d of [-1,1])ellipse(d*24,1,9,13,"#80daff",d*.5);
+  }else if(e.id===2){
+    for(let j=0;j<9;j++)ellipse(-15*Math.sin(j*.5),-j*4,6,5,j===8?"#ffdc4a":"#b44937");
+    for(const d of [-1,1]){
+      ellipse(17*d,3,10,8,"#f47136");
+      for(let k=0;k<3;k++)ellipse(d*12,k*5,9,2,"#662639",d*.55);
+    }
+    ellipse(0,3,12,12,"#713148");
+  }else{
+    ellipse(0,9,32,10,"#aa4332");
+    shape("M8 11Q-35 6 -19 -30L0 -50L19 -30Q4 -16 8 11Z","#e6702d",ink);
+    shape("M0 8L-29 -29L-13 -25L0 -41L13 -25L29 -29Z","#ffce59",ink);
+    shape("M-16 -18L0 -28L16 -18L9 3L0 8L-9 3Z","#81273a",ink);
+  }
+  for(const d of [-1,1])ellipse(5*d,-3,2.3,3.4,e.id<2?"#adffff":"#ffeb83");
+  g.restore();
+  const y=e.y-(e.id%2?86:55);
+  tag(e.x,y,e.name,cream);box(e.x-24,y+4,48,4,ink);box(e.x-24,y+4,48*e.hp/e.max,4,"#ff796b");
+}
+function drawVale(){
+  if(!valeLayer)valeLayer=paintVale();
+  const cave=p.vale.zone>1;
+  g.save();
+  g.fillStyle="#132638";g.fillRect(0,0,vw,vh);
+  g.translate(-clamp(p.x-vw/2,0,Math.max(0,valeLayer.width/2-vw)), -clamp(p.y-vh*.62,0,Math.max(0,560-vh)));
+  g.drawImage(valeLayer,0,0,valeLayer.width/2,560);
+  if(!cave){
+    for(const x of [520,1470])tag(x,214,x===520?vaults[0]:vaults[1],cream);
+    for(let i=0;i<4;i++){
+      const r=resident(i);
+      hero(r.x,r.y,["#387e83","#426996","#77467a","#bb5a40"][i],"#814132",true,false);
+      tag(r.x,r.y-46,r.name,cream);
+    }
+  }else tag(86,280,"← Saída");
+  for(const e of valeFoes)valeMonster(e);
+  if(p.party)hero(ally.x,ally.y,people[1].c,people[1].h,walk,false);
+  hero(p.x,p.y,blue,silver,walk,true);
+  for(const f of fx){
+    g.beginPath();g.arc(f.x,f.y,f.r*(1-f.life*2.7),t*10,t*10+5);
+    g.strokeStyle=f.m?"#82faff":"#ffe28c";g.lineWidth=2;g.stroke();
+  }
+  g.restore();
+  if(!cave&&dark()>0){
+    g.fillStyle="rgba(16,26,68,"+dark()*.39+")";g.fillRect(0,0,vw,vh);
+  }
+}
 
 // inicio.js
 let offline = "Online";

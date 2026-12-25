@@ -10,9 +10,11 @@ function update(dt) {
     n = Math.max(1, Math.hypot(dx, dy)),
     speed = (dt * 104) / n;
   walk = !!(dx || dy);
+  if(p.time+dt/15>=24)p.vale.days++;
   p.time = (p.time + dt / 15) % 24;
   routines();
   let [sx, sy] = motion(dx * speed, dy * speed, dt);
+  if(p.vale.zone) return valeStep(dt,sx,sy);
   if (p.harbor) return harborStep(dt,sx,sy);
   if (p.coast) return coastStep(dt,sx,sy);
   if (p.inCave) return caveStep(dt, sx, sy);

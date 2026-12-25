@@ -26,4 +26,6 @@ caverna-arte.js
 caverna-combate.js
 caverna.js
 personagem.js
+vale.js
+vale-arte.js
 inicio.js

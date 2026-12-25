@@ -8,6 +8,7 @@ const quest = () =>
   ][p.q];
 function interact() {
   if (paused()) return;
+  if(p.vale.zone) return valeTalk();
   if (p.harbor) return harborTalk();
   if (p.coast) return coastAction();
   if (coastalGate()) return crossCoast(true);

@@ -1,4 +1,4 @@
-const atGate = () =>
+const atGate = () => !p.vale.zone &&
   !room && !p.inCave && Math.hypot(p.x - 1200, p.y - 350) < 49;
 const atExit = () => Math.hypot(p.x - 85, p.y - 290) <= 45;
 function chapter() {

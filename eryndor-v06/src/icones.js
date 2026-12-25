@@ -31,6 +31,10 @@ function itemIcon(nome) {
   }
   oval(24, 41, 15, 2.5, "#07122655");
   switch (String(nome).trim().toLowerCase()) {
+    case "anel da geada":
+      oval(24,29,14,13,gold,ink);oval(24,29,9,8,ink);gem(24,14,11,"#acffff","#2983cf");star(18,10);break;
+    case "sol de aster":
+      path("M5 9L24 18L43 9L34 27L24 43L14 27Z",gold,ink);gem(24,24,10,"#fff49b","#e74921");star(25,22,6);break;
     case "pérola da maré":
       path("M4 21Q24 -5 44 21L35 39H13Z","#915494",ink,2);
       line("M9 18L21 36M39 18L27 36M24 10V33","#ffc7c5",2);

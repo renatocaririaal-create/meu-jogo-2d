@@ -19,7 +19,7 @@ function dialog(name, msg, actions = [], back = () => {}) {
   $("card").className = "";
   $("card").scrollTop = 0;
   $("card").innerHTML =
-    "<small>ERYNDOR &nbsp; ◆ &nbsp; V0.6 • " + (p.harbor ? "ÂMBAR" : p.coast ? "LÚMEN" : p.inCave ? "MINA" : "ELDEN") + "</small><h2>" +
+    "<small>ERYNDOR &nbsp; ◆ &nbsp; V0.6 • " + (p.vale.zone ? "ASTER" : p.harbor ? "ÂMBAR" : p.coast ? "LÚMEN" : p.inCave ? "MINA" : "ELDEN") + "</small><h2>" +
     name +
     "</h2><p>" +
     msg +
@@ -61,6 +61,7 @@ function bag() {
   let opts = [
     ["Equipamento", gear],
     ["Personagem", () => customize(bag)],
+    ["Vale de Aster", valeMenu],
     ["Mapa e missões", () => guide(bag)],
   ];
   if (p.pots)
@@ -77,7 +78,8 @@ function bag() {
     [
       "Voltar à praça",
       () => {
-        relocate(320, 353);
+        if(p.vale.zone) valeMove(0,320,353);
+        else relocate(320, 353);
       },
     ],
     [
@@ -130,6 +132,7 @@ function bag() {
   card.append(controls);
 }
 function guide(back) {
+  if(p.vale.zone)return valeMenu();
   dialog(
     (p.harbor ? "Porto de Âmbar · " : "Vila de Elden · ") + clock(),
     "<strong>Norte</strong>　Forja · Guilda · Loja<br><strong>Sul</strong>　Pousada · Botica<br><strong>Leste</strong>　Ponte e bosque<br><strong>Oeste</strong>　Costa de Lúmen<br><br>" +
@@ -173,6 +176,6 @@ function showAction() {
   else if (near) $("use").textContent = "Falar • " + near.name;
 }
 
-$("task").onclick = () => (door || atGate() ? interact() : journey());
+$("task").onclick = () => p.vale.zone ? valeMenu() : (door || atGate() ? interact() : journey());
 $("bag").onclick = bag;
 $("use").onclick = interact;

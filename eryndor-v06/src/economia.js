@@ -1,6 +1,6 @@
 const weapons = ["Espada de viajante", "Sabre de Elden", "Lâmina solar"],
   armors = ["Túnica", "Colete de couro", "Cota de aço"];
-const dmg = () => 10 + p.lv * 3 + p.blade * 7 + (p.caveQuest === 3 ? 6 : 0);
+const dmg = () => valePower(false) + 10 + p.lv * 3 + p.blade * 7 + (p.caveQuest === 3 ? 6 : 0);
 
 function purchase(cost, fn) {
   if (p.gold < cost) return say("Faltam " + (cost - p.gold) + " moedas");

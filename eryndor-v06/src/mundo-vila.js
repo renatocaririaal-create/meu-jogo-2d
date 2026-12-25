@@ -18,7 +18,7 @@ for (let i = 0; i < 18; i++) {
 }
 fence(568, 317, 9);
 fence(568, 371, 9);
-function house(x, y, w, blue = false) {
+function house(x, y, w, blue = false, solid = true) {
   let roof = blue
     ? ["#283c54", "#345475", "#43739a", "#69acbb"]
     : ["#702e37", "#ad4033", "#d75c39", "#ff9052"];
@@ -87,7 +87,7 @@ function house(x, y, w, blue = false) {
           cream,
         );
     }
-  blocks.push({ x, y: y + 4, w: w / 2, h: 85 });
+  if(solid) blocks.push({ x, y: y + 4, w: w / 2, h: 85 });
 }
 for (let x of [164, 320, 484]) house(x, 258, x === 320 ? 124 : 96, x === 320);
 for (let x of [165, 477]) house(x, 527, 104, x === 165);

@@ -1,6 +1,6 @@
 // Setor independente. Só o avanço da missão e as lanternas entram na partida.
 let portCanvas = null;
-const canSail = () => !p.harbor && !p.coast && !p.inCave && !room &&
+const canSail = () => !p.vale.zone && !p.harbor && !p.coast && !p.inCave && !room &&
   p.x<535 && p.x>115 && p.y>265 && p.y<445;
 const ports = [
   {id:"ines",name:"Inês",x:151,y:342,c:"#b43546",h:"#f7ad60"},

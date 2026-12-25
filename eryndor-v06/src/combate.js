@@ -26,6 +26,7 @@ function attack(m) {
   else cd = 0.39;
   let r = m ? 83 : 46;
   fx.push({ x: p.x, y: p.y - 12, r, m, life: 0.28 });
+  if(p.vale.zone) return hitVale(m,r);
   if (p.harbor) return hitCrab(m,r);
   if(p.inCave)return hitCave(m,r);
   hitBeasts(m,r);
