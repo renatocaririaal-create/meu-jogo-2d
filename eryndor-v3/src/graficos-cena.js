@@ -1,0 +1,216 @@
+let vw, vh, res;
+function resize() {
+  let s = Math.max(
+    innerWidth / 800,
+    innerHeight / 540,
+    Math.min(innerWidth / 530, innerHeight / 292, 3),
+  );
+  if (innerWidth > innerHeight) s = Math.max(s, innerHeight / 470);
+  vw = Math.round(innerWidth / s);
+  vh = Math.round(innerHeight / s);
+  res = Math.min(3, Math.max(2, s * devicePixelRatio));
+  C.width = vw * res;
+  C.height = vh * res;
+  ctx.setTransform(res, 0, 0, res, 0, 0);
+}
+onresize = resize;
+resize();
+let last = 0,
+  old = "";
+function draw(ms) {
+  let dt = Math.min(0.05, (ms - last) / 1000);
+  last = ms;
+  if (!paused()) update(dt);
+  let X = clamp(p.x - vw / 2, 0, W - vw),
+    Y = clamp(p.y - vh * 0.65, 0, H - vh);
+  $("hit").hidden = $("spell").hidden = !!room;
+  $("dash").hidden = !!room;
+  $("dash").style.opacity = dashDelay > 0 ? 0.46 : 1;
+  $("use").classList.toggle("portal", atGate() || p.inCave);
+  if (p.inCave) drawCave();
+  else if (room) interior();
+  else {
+    g.save();
+    g.translate(-X, -Y);
+    g.drawImage(ground, X * 3, Y * 3, vw * 3, vh * 3, X, Y, vw, vh);
+    for (let j = 0; j < 180; j++) {
+      let y = Math.floor((j * 47 + t * 12) % H);
+      if (y < 305 || y > 374)
+        box(river(y) - 32 + ((j * 17) % 61), y, 3 + (j % 6), 1, "#d8ffffaa");
+    }
+    for (let j = 0; j < 160; j++) {
+      let y = j * 4.25;
+      if (y < Y || y > Y + vh || (y > 305 && y < 375)) continue;
+      let x = river(y),
+        w = 9 + 6 * Math.sin(t * 2 + j * 0.19);
+      for (let d of [-1, 1]) ellipse(x + d * 26, y, w, 0.95, "#103b5c44");
+      ellipse(
+        x + Math.sin(j * 17 + t * 0.7) * 19,
+        y,
+        w * 0.68,
+        0.45,
+        "#ffebaf88",
+      );
+    }
+    for (let i = 0; i < 430; i++) {
+      let x = 12 + ((i * 67.75) % 1270),
+        y = 150 + ((i * 23.5) % 500);
+      if (
+        x < X ||
+        x > X + vw ||
+        y < Y ||
+        y > Y + vh ||
+        Math.abs(y - path(x)) < 45 ||
+        Math.abs(x - river(y)) < 50 ||
+        (x < 570 && (y < 391 || Math.abs(x - 320) < 40))
+      )
+        continue;
+      for (let j = -1; j <= 1; j++)
+        ellipse(
+          x + j * 2,
+          y,
+          0.66,
+          3,
+          "#507e3999",
+          0.35 * Math.sin(x * 0.06 + t * 2) + j * 0.35,
+        );
+    }
+    if (X + vw > 1130) caveGate();
+    let sprites = props.filter(
+      (o) => Math.abs(o.x - p.x) < vw + 60 && o.y > Y - 6 && o.y < Y + vh + 110,
+    );
+    for (let a of people) {
+      if (a === people[1] && p.party) continue;
+      sprites.push({
+        y: a.y,
+        draw: () => {
+          hero(a.x, a.y, a.c, a.h, a.walk, false);
+          tag(a.x, a.y - 42, a.name);
+          if (a === people[0] && [0, 3].includes(p.q))
+            tag(a.x, a.y - 52 + Math.sin(t * 3) * 2, "◆ ! ◆", "#ffda4e");
+        },
+      });
+    }
+    if (p.party)
+      sprites.push({
+        y: ally.y,
+        draw: () => hero(ally.x, ally.y, people[1].c, people[1].h, walk, false),
+      });
+    for (let e of enemies)
+      if (live(e) && (!e.boss || p.q >= 2))
+        sprites.push({ y: e.y, draw: () => slime(e) });
+    sprites.push({
+      y: p.y,
+      draw: () => {
+        hero(p.x, p.y, blue, silver, walk, true);
+        if (!walk) {
+          let y = p.y - 46 + Math.sin(4 * t);
+          for (let i = 0; i < 4; i++)
+            box(p.x - 4 + i, y + i, 9 - i * 2, 1, cream);
+        }
+      },
+    });
+    sprites.sort((a, b) => a.y - b.y).forEach((o) => o.draw());
+    for (let f of fx) {
+      g.beginPath();
+      g.arc(
+        f.x,
+        f.y,
+        f.r * (1 - f.life * 2.7),
+        t * 10,
+        t * 10 + (f.m ? 6.29 : 4.8),
+      );
+      g.strokeStyle = f.m ? "#b6ffff" : "#fff9c7";
+      g.lineWidth = 3;
+      g.stroke();
+    }
+    g.fillStyle = fade(X, Y, vw * 0.85, vh, "#ffe99024", "#1744591a");
+    g.fillRect(X, Y, vw, vh);
+    for (let j = 0; j < 33; j++) {
+      let x = X + ((j * 137 + t * 9) % vw),
+        y = Y + ((j * 59 + t * 5) % vh);
+      ellipse(x, y, 1.5, 0.6, "#fff4acb0", Math.sin(t + j));
+    }
+    for (let j = 0; j < 65; j++)
+      box(
+        (j * 117 + t * 11) % W,
+        (j * 73 + Math.sin(t + j) * 8) % H,
+        2,
+        2,
+        "#fffad395",
+      );
+    let night = dark();
+    if (night > 0) {
+      g.fillStyle = "rgba(13,24,72," + night * 0.63 + ")";
+      g.fillRect(X, Y, vw, vh);
+      for (let [x, y] of [
+        [265, 278],
+        [375, 278],
+        [562, 332],
+        [693, 332],
+        [279, 383],
+        [360, 383],
+        ...rooms.map((r) => [r.x, r.y - 27]),
+      ]) {
+        glow(x, y, 53, "rgba(255,173,63," + 0.57 * night + ")", "#ffa63400");
+        glow(x, y, 11, "#ffdf79", "#ffb63500");
+      }
+      glow(p.x, p.y - 18, 52, "#ffd29045", "#ffc16700");
+    }
+    for (let r of rooms) tag(r.x, r.y - 37, r.name, cream);
+    g.restore();
+  }
+  let label =
+    "<small>" +
+    (room
+      ? room.name
+      : p.x < 600
+        ? "Vila de Elden"
+        : p.x < 680
+          ? "Ponte de Elden"
+          : "Bosque do Sino") +
+    " ◆ " +
+    clock().slice(0, 3) +
+    "</small>" +
+    (room
+      ? p.y < 342 && Math.abs(p.x - 320) < 48
+        ? "Fale com " + room.host
+        : "Aproxime-se do balcão ↑"
+      : door
+        ? "Entrar • " + door.name
+        : p.q === 4
+          ? p.job === 2 || p.mail === 2
+            ? "Resgate na guilda"
+            : p.mail === 1
+              ? "Botica ↘"
+              : p.job === 1
+                ? "Patrulha · " + p.count + "/3"
+                : rank() === "D"
+                  ? "Rank D ◆ Elden"
+                  : "Visite a guilda ↑"
+          : quest());
+  if (p.inCave)
+    label =
+      "<small>MINA DOS ECOS</small>" +
+      (p.caveQuest === 2
+        ? "Volte até Mira"
+        : p.caveQuest === 3
+          ? "Mina explorada ✓"
+          : "Golem de cristal →");
+  else if (!room && p.q === 4 && !door && p.caveQuest < 3)
+    label =
+      "<small>◆ ECOS DE CRISTAL ◆</small>" +
+      [
+        "Fale com Mira na praça",
+        atGate() ? "Entre na mina" : "Além da ponte →",
+        "Leve o núcleo a Mira",
+      ][p.caveQuest];
+  if (old !== label) {
+    $("task").innerHTML = old = label;
+  }
+  $("lvl").textContent = "Nv. " + p.lv;
+  $("hp").style.width = (p.hp / max()) * 100 + "%";
+  $("xp").style.width = (p.xp / 60) * 100 + "%";
+  $("spell").style.opacity = magic > 0 ? 0.45 : 1;
+  requestAnimationFrame(draw);
+}
