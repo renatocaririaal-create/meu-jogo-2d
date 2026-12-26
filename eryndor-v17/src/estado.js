@@ -1,0 +1,94 @@
+const start = {
+  x: 320,
+  y: 355,
+  hp: 100,
+  lv: 1,
+  xp: 0,
+  gold: 0,
+  q: 0,
+  k: 0,
+  items: {},
+  party: false,
+  dead: [],
+  time: 9,
+  pots: 1,
+  armor: 0,
+  blade: 0,
+  maxArmor: 0,
+  maxBlade: 0,
+  job: 0,
+  count: 0,
+  mail: 0,
+  caveQuest: 0,
+  inCave: false,
+  coast: false,
+  beacon: false,
+  harbor: false,
+  tide: 0,
+  lamps: 0,
+  visits: {},
+  hunt: 0,
+  vocation: "",
+};
+let p = structuredClone(start),
+  saved = true,
+  loadFailed = false;
+try {
+  const current =
+    localStorage.getItem("elden17") ?? localStorage.getItem("elden16") ?? localStorage.getItem("elden15") ?? localStorage.getItem("elden14") ?? localStorage.getItem("elden13") ?? localStorage.getItem("elden12") ?? localStorage.getItem("elden11a") ?? localStorage.getItem("elden11") ?? localStorage.getItem("elden10") ?? localStorage.getItem("elden09") ?? localStorage.getItem("elden08") ?? localStorage.getItem("elden07") ?? localStorage.getItem("elden06") ?? localStorage.getItem("elden05") ?? localStorage.getItem("eldenArt05") ?? localStorage.getItem("elden04") ?? localStorage.getItem("elden31") ?? localStorage.getItem("elden3");
+  if (current !== null) {
+    const state = JSON.parse(current);
+    if (!state || typeof state !== "object" || Array.isArray(state))
+      throw Error("Partida inválida");
+    Object.assign(p, state);
+  }
+  else {
+    const candidates = ["eldenEquipe", "elden2", "elden1"]
+      .map((key) => JSON.parse(localStorage.getItem(key)))
+      .filter(Boolean);
+    const score = (a) =>
+      (a.q || 0) * 1000000 +
+      (a.lv || 1) * 1000 +
+      (a.xp || 0) * 10 +
+      (a.job || 0) +
+      (a.mail || 0);
+    Object.assign(p, candidates.sort((a, b) => score(b) - score(a))[0]);
+  }
+} catch {
+  // Preserve os dados originais se a leitura falhar.
+  loadFailed = true;
+  saved = false;
+}
+for (const key of ["gold", "pots"])
+  if (!Number.isSafeInteger(p[key]) || p[key] < 0) p[key] = 0;
+if (!Number.isFinite(p.time)) p.time=9;
+p.time=((p.time%24)+24)%24;
+let ally = { x: p.x - 22, y: p.y },
+  save = () => {
+    if (loadFailed) return false;
+    try {
+      localStorage.setItem(
+        "elden17",
+        JSON.stringify(room ? { ...p, x: room.x, y: room.y + 13 } : p),
+      );
+      saved = true;
+      return true;
+    } catch {
+      saved = false;
+      return false;
+    }
+  },
+  max = () => (p.vow==="luna"?15:0) + (p.ridge?.crown?35:0) + (p.watch?.paid?15:0) + 80 + p.lv * 20 + (p.vocation==="Guardião"?35:0),
+  dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+let keys = {},
+  v = [0, 0],
+  held = false,
+  near,
+  cd = 0,
+  magic = 0,
+  aid = 0,
+  fx = [],
+  toast = 0,
+  walk = false,
+  paused = () => !$("modal").hidden;

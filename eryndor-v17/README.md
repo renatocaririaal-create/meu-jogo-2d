@@ -1,0 +1,110 @@
+# Eryndor V0.17 • O Sino Partido
+
+[Jogar no navegador](https://renatocaririaal-create.github.io/meu-jogo-2d/eryndor-v17/)
+
+A V0.16 permanece em sua pasta. A V0.17 importa elden16 ou uma partida anterior no mesmo navegador. Usa elden17 e cache eryndor-v17-.
+
+A abertura pode ser revista na Mochila → Crônicas de Elden. Ouça o eco na ponte. O Guardião dos Ecos emite uma onda abaixo de meia vida. O centro azul é seguro. Ao restaurar o sino, escolha Luna (+15 de vida máxima) ou Mira (−0,4 s de recarga do pulso). Se o sino já estava restaurado, abra as Crônicas ou fale com Mira. A fita e o juramento alteram as falas da mina.
+
+Monte com python montar.py. Testes de percurso em qa/realroute.py, migração em qa/smoke.py e capítulo em qa/sino.py.
+
+Em Mochila → Artes de combate escolha espada, adagas, arco ou cajado. Todos usam a graduação da arma na forja. A flecha alcança um alvo e o cajado explode em área. Os projéteis seguem a direção fixada no disparo. Goblins e bandidos da Serra podem desviar. Na segunda fase de Draco, observe as duas áreas de fogo laterais.
+
+Use o botão do escudo ou F antes de receber o golpe. A defesa dura 0,62 s, com intervalo de 1,35 s entre ativações. Nos primeiros 0,22 s evita o dano direto e fortalece o próximo ataque básico em 80% durante 1,5 s. Depois, reduz o dano direto em cerca de 70%. Veneno ativo continua causando dano. O teste qa/artes.py cobre controles, disparos, defesa e transição.
+
+Mochila → Minha guilda permite escolher um dos três nomes e chamar até dois aventureiros. Téo cura, Kael protege e Nara dá golpes duplos após ganhar confiança. As ordens Seguir, Atacar e Proteger valem para o grupo nas seis regiões de caça livre. Em outras áreas os integrantes aguardam. Luna mantém sua rotina.
+
+Em Contratos, aceite Ronda, Presas da mata ou Abismo. A seta indica o alvo mais próximo na região e o losango dourado identifica os inimigos válidos. Acerte-os nos últimos seis segundos de combate. Volte ao menu para resgatar. A equipe próxima no último abate divide moedas e XP. A cada 100 XP de grupo o aliado ganha um nível. O mérito sobe do rank F ao S, mantendo as promoções prévias da história. Veja qa/expedicao.py.
+
+Mochila → Aventureiros → Guildas mostra as cinco guildas possíveis. Os 30 aventureiros recrutam por proximidade e afinidade. A rivalidade muda com a classificação. Em Fronteiras, confira o avanço de goblins e orcs em Elden, Bruma e Serra. O primeiro grupo a atingir 100% invade. Enfrente a dupla com anéis vermelhos perto do abrigo. Uma derrota acelera o retorno dos monstros por 45 segundos. A missão da Serra é independente. O teste qa/fronteiras.py cobre a simulação e os dois resultados.
+
+Em Mochila → Aventureiros → Histórias de viagem, escolha alguém para conferir necessidades, planos, relações e as cinco lembranças recentes. Ajudar em combate aumenta a confiança e o peso de alvos próximos a você. A companhia escolhe objetivos por prioridade e planeja refeições, higiene e sono com base nas provisões e na distância ao abrigo. O teste qa/vidas.py cobre quatro simulações de três dias e a memória de um resgate offline.
+
+Em Mochila → Aventureiros, veja os integrantes da região, o diário e o ranking da guilda. Cada um escolhe seus alvos entre as criaturas de caça livre de Elden, Pinheiros, Bruma, Estradas, Serra e Gruta. A atividade continua em outras áreas enquanto o jogo roda, para ao abrir menus e não avança com o jogo fechado. Chefes e objetivos da campanha continuam reservados ao jogador. As entregas da companhia e os dias transcorridos ampliam a Aldeia da Névoa. Dora repõe as poções diariamente.
+
+Os passos acompanham a distância percorrida. Para jogar sem passos, abra Mochila → Som → Silenciar passos. A espada usa amostras curtas separadas para corte e contato. O teste qa/audio.py verifica início, volume, superfícies, colisão, golpes e preferências.
+
+Continue para o sul após as duas encruzilhadas para entrar na Serra das Cinzas. A aldeia oferece descanso e uma bancada. O caminho entre pinheiros no sudoeste esconde uma gruta. O rio tem uma ponte, uma queda d’água e uma margem para pescar. Do outro lado, há minério ao norte e um dragão ao sul. Após a vitória, entre no castelo ao norte da guilda de Bruma e procure o trono.
+
+O menu Som controla a trilha e os efeitos. A primeira interação ativa o áudio. Os arquivos temas.js e efeitos.js contêm áudio original gerado com Sound e são armazenados para recarga offline junto com o jogo. Não remova esses arquivos ao publicar. Use python montar.py e python montar.py --check depois de alterar as fontes. O teste qa/serra.py usa cenários preparados e qa/estradas.py percorre o mapa pelos controles.
+
+Desça pela rua central de Elden. Na primeira bifurcação ficam o cais a oeste e Aster a leste. Na segunda ficam Pinheiros a oeste e Bruma a leste. Caminhe até a divisa para atravessar. Consulte Mochila → Mapa das estradas. O teste qa/estradas.py percorre os quatro ramais e retorna a Elden. 
+
+Siga a segunda estrada para oeste. Acenda três pedras em qualquer ordem e volte à fogueira para ganhar 15 pontos de vida máxima uma única vez. Téo e Nara podem estar em viagem. A companhia ganha um nível por integrante a cada três abates pessoais. A experiência das caçadas exige participação recente do jogador. Use qa/vigilia.py para verificar a simulação em partidas preparadas.
+
+Segure a espada ou espaço para encadear golpes. A mira automática favorece o inimigo mais próximo. O pulso mantém o alcance em todas as direções. Na ponte, procure os saltadores e cuspidores e saia das marcas antes do impacto.
+
+Siga a segunda estrada para leste. Escolha uma técnica na guilda e derrote as duas sentinelas em qualquer ordem. Siga ao sul e vença Vésper. Volte à guilda para uma escolha permanente. Os selos são vinculados e ficam em Coroa de Bruma.
+
+O teste qa/bruma.py usa partidas preparadas e simula posições e intervalos entre golpes.
+
+## Guardiões da Fenda
+
+Toque no objetivo para ver a jornada e o bestiário. Após restaurar o sino, encontre Yara a sudeste da praça. Procure o javali ao sul do segundo slime e a mariposa ao norte do guardião. Complete a mina, o farol e o porto. Volte a Mira para selar a fenda e escolher permanentemente Guardião (+35 de vida) ou Arcanista (+14 de dano mágico).
+
+A curva de nível começa em 100 XP e cresce 45 por nível mais 6 vezes o quadrado dos níveis acima do terceiro. Inimigos seis níveis abaixo deixam de dar XP. A iluminação externa passa para o dia entre 4h e 6h e para a noite entre 18h e 20h. As minas continuam subterrâneas. A arte de Elden em Flor está integrada.
+
+Com o servidor local ativo, execute estes testes adicionais em perfis temporários. Ajuste o caminho do Chromium se necessário.
+
+```sh
+python qa/amanhecer.py http://127.0.0.1:8000/ /tmp/chromium
+python qa/progressao.py http://127.0.0.1:8000/ /tmp/chromium
+python qa/fenda.py http://127.0.0.1:8000/ /tmp/chromium
+```
+
+Os dois primeiros usam cenários preparados. O terceiro parte de um save da V0.5 com o farol e o porto concluídos e usa os controles para caçar, retornar e escolher a classe.
+
+## Maré de Âmbar
+
+No primeiro cruzamento siga até o fim do cais para embarcar. Fale com Inês, acenda as lanternas a leste, vença Casco-Rei e volte até Inês. O broche reduz o intervalo entre pulsos de 3 s para 2 s. Saia pelo cais a oeste. O progresso das lanternas é permanente. Sair antes da vitória reinicia a vida do chefe.
+
+O teste `python qa/porto.py http://127.0.0.1:8000/ /tmp/chromium` usa um perfil com partida da V0.4 e percorre o porto com teclado e toque, incluindo recarga offline e entrega da pérola.
+
+## Coordenação
+
+Trabalhe em uma branch por tarefa a partir de main. Edite src e mantenha ordem.txt atualizado. A direção monta index.html e sw.js e integra as contribuições. Cada entrega precisa identificar revisão, testes, evidências e pendências.
+
+- [01 Direção](https://github.com/renatocaririaal-create/meu-jogo-2d/issues/1) • P0 • Isolar a versão e proteger partidas
+- [02 Arte](https://github.com/renatocaririaal-create/meu-jogo-2d/issues/2) • P1 • Renovar vegetação, caminhos e silhuetas
+- [03 Mundo](https://github.com/renatocaririaal-create/meu-jogo-2d/issues/3) • P1 • Corrigir colisões e abrir uma região vizinha
+- [04 Combate](https://github.com/renatocaririaal-create/meu-jogo-2d/issues/4) • P1 • Diferenciar inimigos e equilibrar progressão
+- [05 NPCs](https://github.com/renatocaririaal-create/meu-jogo-2d/issues/5) • P1 • Criar rotinas persistentes em Elden
+- [06 História](https://github.com/renatocaririaal-create/meu-jogo-2d/issues/6) • P0 • Validar entregas e preparar a continuação
+- [07 Economia](https://github.com/renatocaririaal-create/meu-jogo-2d/issues/7) • P0 • Garantir consistência de vendas e recompensas
+- [08 Interface](https://github.com/renatocaririaal-create/meu-jogo-2d/issues/8) • P1 • Corrigir Voltar e revisar mochila no celular
+- [09 Testes](https://github.com/renatocaririaal-create/meu-jogo-2d/issues/9) • P0 • Validar a versão integrada e documentar regressões
+
+## Validação local
+
+Nesta pasta, com Python 3, Playwright e Chromium instalados, execute em um terminal
+
+```sh
+python montar.py
+python montar.py --check
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+Em outro terminal, na mesma pasta
+
+```sh
+python qa/persistencia.py http://127.0.0.1:8000/
+python qa/transacoes.py http://127.0.0.1:8000/
+python qa/loja.py http://127.0.0.1:8000/
+python qa/smoke.py http://127.0.0.1:8000/
+python qa/realroute.py http://127.0.0.1:8000/
+```
+
+Os quatro primeiros testes usam cenários preparados. O último começa em uma partida nova e usa teclado e toque para completar o sino, entrar, sair e reentrar na mina, derrotar os lobos e o golem e voltar pelo diálogo do jogo. A segunda missão roda offline. A simulação de toque no Chromium não substitui o teste em iPhone físico.
+
+## A luz de volta
+
+Siga para oeste da praça e entre na Costa de Lúmen. Depois de concluir a mina, examine o farol com a runa. Para retornar, siga para leste. O setor salva a posição, o estado da luz e o grupo. Os moradores guardam o número de encontros por identidade em visits. O golem passa à segunda fase com metade da vida.
+
+Em um terminal com o servidor local em execução, teste também a costa e o tempo entre quadros. Substitua o caminho do executável conforme o ambiente.
+
+```sh
+python qa/lumen.py http://127.0.0.1:8000/ /tmp/chromium
+python qa/quadros.py http://127.0.0.1:8000/ /tmp/chromium atual
+```
+
+O teste de Lúmen prepara uma partida após a mina e percorre o caminho com os controles. O de quadros registra a mediana e o percentil 95 de 60 intervalos em milissegundos por tela. Para validar no iPhone 14 Pro, conferir as duas orientações, a área segura, os controles simultâneos, o retorno do segundo plano e a recarga offline após a primeira visita.
