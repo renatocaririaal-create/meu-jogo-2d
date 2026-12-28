@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 with sync_playwright() as w:
  b=w.chromium.launch(executable_path=sys.argv[1])
- for name in ['../v57','.']:
+ for name in ['../eryndor-v57' if Path('../eryndor-v57').is_dir() else '../v57','.']:
   f=Path(name)/'src'
   if not f.is_dir(): continue
   a=b.new_page(viewport=dict(width=393,height=930),is_mobile=True,has_touch=True)
