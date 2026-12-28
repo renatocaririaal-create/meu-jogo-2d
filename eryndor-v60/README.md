@@ -1,3 +1,9 @@
+# Eryndor V0.60 • Os dois abrigos
+
+No Vale de Aster, entre na Cripta entre Trevo e Aster e procure a galeria ao norte. Entre em seguida no Templo entre Brumas e Solária e siga para o sul. Copie as duas inscrições em qualquer ordem e leve os mapas a Sena. Os desafios dos ecos são opcionais.
+
+Monte com `python montar.py`, verifique com `python montar.py --check` e sirva por HTTPS ou localhost. A V0.60 grava em elden60, importa elden59 e preserva a origem. O cache usa o prefixo eryndor-v60-. [Relatório](RELATORIO.md) e [galeria](provas.html).
+
 # Eryndor V0.59 • Correio da Mata
 
 Saia pelo sul da praça de Elden. Na segunda estrada horizontal, vire à esquerda. Procure Dália perto da caixa vermelha do moinho e entre em Pinheiros. Do Santuário, siga os papéis para noroeste. A bolsa também aparece para quem explora antes de aceitar o pedido.
