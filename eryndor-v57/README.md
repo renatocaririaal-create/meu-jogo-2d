@@ -1,3 +1,11 @@
+# Eryndor V0.57 • As ruas de Aster
+
+Parta da praça de Elden em direção ao sul. Nas estradas, use a saída nordeste para Aster e atravesse o vale até a praça da Feira da Lua. Fale com Tova e siga as pás do moinho. Para visitar o Arsenal, use a saída sudeste das estradas, entre no castelo ao norte de Bruma e atravesse o tapete para a direita. A Biblioteca fica a oeste.
+
+Grava em elden57. Importa elden56 ou anteriores sem sobrescrever a origem. Cache eryndor-v57-. Monte com `python montar.py`, confira com `python montar.py --check` e sirva esta pasta por HTTP em localhost ou HTTPS. [Relatório](RELATORIO.md).
+
+## Histórico
+
 # Eryndor V0.56 • A aula de Iara
 
 Depois de abrir a escola com a carta e os livros de Nilo, fale com Iara na Vila do Trevo. Observe os canteiros entre a escola e a Cripta de Gelo. A receita de emergência melhora cada poção em até 15 PV quando a vida está em um terço ou menos.
