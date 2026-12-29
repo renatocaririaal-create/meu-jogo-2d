@@ -1,0 +1,13 @@
+const fs=require("fs"),vm=require("vm"),assert=require("assert");
+const wolf={zone:6,kind:-1,hp:0,life:187,home:{x:810,y:324},down:17};
+const p={post59:1,vale:{zone:6},x:890,y:320,company:{beasts:[null,null,null,wolf]}};
+let writes=0,ok=false;
+const c={p,dist:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),t:0,save(){writes++;return ok},say(){}};
+vm.runInNewContext(fs.readFileSync("src/postal.js","utf8"),c);
+const old=JSON.stringify(wolf);
+c.stirDen59();c.stirDen59();
+assert.equal(writes,1);assert(!p.den59);assert.equal(JSON.stringify(wolf),old);
+ok=true;c.t=5;c.stirDen59();assert.equal(wolf.hp,187);assert(p.den59);
+wolf.hp=0;c.stirDen59();assert.equal(wolf.hp,0);assert.equal(writes,2);
+p.den59=false;wolf.hp=5;c.stirDen59();assert.equal(wolf.hp,5);
+console.log("OK rollback, limite de tentativas, uma única toca, vida da fera ferida");
