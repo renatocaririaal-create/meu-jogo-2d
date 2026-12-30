@@ -1,0 +1,14 @@
+const fs=require('fs'),assert=require('assert/strict');
+const p={watch:{resin:0}},resinWon=()=>p.watch.resin===2;
+let t=1;
+const {guide,memo}=eval(fs.readFileSync("src/hud66.js","utf8")+";({guide:tuskGuide66,memo:forgeMemo66})");
+assert.equal(memo(),"");p.watch.resin=2;assert.match(memo(),/Rui/);
+p.temper66=1;assert.match(memo(),/0,2/);p.temper66=2;assert.match(memo(),/0,6/);
+assert.match(guide({phase:"rachou",wait:3}),/Ataque/);assert.match(guide({phase:"corrida"}),/Saia/);
+console.log("OK 4 equipamentos e fases");
+const e={phase:"rachou",wait:3.1,precise66:true};
+assert.match(guide(e),/PRECISA.*4 s/);e.retry66=1.6;assert.match(guide(e),/Aguarde/);
+t=2;assert.match(guide(e),/TENTE SALVAR/);
+assert.match(guide({phase:"mira",crash:true}),/NA MIRA/);
+assert.match(guide({phase:"mira",crash:false}),/FORA/);
+console.log("OK colisão, esquiva e recuperação");
