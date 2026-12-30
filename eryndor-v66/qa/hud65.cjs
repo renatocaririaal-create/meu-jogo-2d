@@ -1,0 +1,14 @@
+const fs=require("node:fs"),assert=require("node:assert/strict");
+const destinations={},p={vale:{zone:7},x:830,y:450,wind65:1},routeInfo=()=>destinations[p.routeKey],routeActions=()=>[],resident=()=>({x:150,y:343}),postArrow59=r=>r.x>p.x?"→":"←",dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+eval(fs.readFileSync("src/hud65.js","utf8"));
+assert.match(windHint65(),/↑/);
+p.x=966;p.y=590;assert.equal(windHint65(),"");
+p.y=310;assert.match(windHint65(),/Trevo →/);
+assert.equal(windMap65().actions.length,1);
+destinations.fog=["Bruma"];p.routeKey="fog";
+assert.equal(windHint65(),"");assert.equal(windMap65().actions.length,0);
+p.routeKey=null;p.vale.zone=1;p.x=75;p.y=343;assert.match(windHint65(),/Iara →/);
+p.x=150;assert.match(windHint65(),/Fale com Iara/);
+p.x=530;assert.equal(windMap65().actions.length,1);
+p.wind65=3;assert.equal(windMap65().actions.length,0);
+console.log("OK • direções, trajetos ativos, chegada, encerramento");

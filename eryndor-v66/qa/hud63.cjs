@@ -1,0 +1,13 @@
+const assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("node:fs");
+const c=vm.createContext({p:{x:620,y:355}});
+for(const f of ['formacao','companhia-arte'])vm.runInContext(fs.readFileSync('src/'+f+'.js','utf8'),c);
+const h={x:624,y:362};
+assert.ok(c.travelerDepth63(h,[])<355);
+const wood=[{x:742,y:343}];
+assert.equal(c.travelerDepth63(h,wood),354.9);
+assert.ok(c.travelerDepth63({x:765,y:365},wood)<343);
+assert.ok(c.coversFight63({x:763,y:335},wood));
+assert.ok(c.coversFight63({x:785,y:390},wood));
+assert.ok(!c.coversFight63({x:905,y:390},wood));
+assert.equal(c.travelerDepth63({x:905,y:390},wood),390);
+console.log("OK profundidade e rótulos de passantes");
