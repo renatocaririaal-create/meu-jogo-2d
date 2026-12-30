@@ -1,0 +1,68 @@
+"""Duas travessias pelos caminhos laterais, sem alterar a posição do herói."""
+import sys
+from playwright.sync_api import sync_playwright
+with sync_playwright() as w:
+ b=w.chromium.launch(executable_path=sys.argv[2])
+ c=b.new_context(viewport=dict(width=393,height=710),is_mobile=True,has_touch=True)
+ a=c.new_page()
+ errors=[]
+ a.on('pageerror',lambda e:(errors.append(str(e)),print(e)))
+ a.set_default_timeout(45000)
+ a.add_init_script("if(!localStorage.elden49)localStorage.elden49=JSON.stringify({prologue:true,lv:20,pots:3,gold:56,party:true,time:9})")
+ assert a.goto(sys.argv[1],timeout=50000).ok
+ ev=a.evaluate
+ old=ev('localStorage.elden49')
+ a.wait_for_function('last>0&&navigator.serviceWorker.controller')
+ def tap(name):a.get_by_role('button',name=name,exact=True).tap()
+ def move(k,cond):
+    a.keyboard.down(k)
+    try:a.wait_for_function(cond)
+    finally:a.keyboard.up(k)
+ def cross(k,z):
+    move(k,'!!crossing')
+    a.wait_for_function(f'!crossing&&p.vale.zone==={z}')
+ def shot(name):
+    a.wait_for_timeout(190)
+    print(name,ev('[p.vale.zone,p.x,p.y,p.time,p.mill,p.pots]'))
+    a.screenshot(path='/tmp/'+name+'.png')
+ try:
+    assert ev("p.lv===20&&p.party")
+    assert not ev("""()=>shifts.flatMap(([i,stops])=>stops.filter(([,x,y])=>!free(x,y)).map(q=>[i,...q]))""")
+    cross('s',7)
+    move('s','p.y>=307')
+    move('a','p.x<=293')
+    shot("canal")
+    move('s','p.y>=444')
+    shot("moinho")
+    tap('Comporta');tap('Soltar a viga')
+    shot('girando')
+    assert ev('p.mill===1')
+    c.set_offline(True)
+    a.reload()
+    a.wait_for_function("last>0&&p.mill===1")
+    tap('Comporta');tap('Voltar')
+    move('s','p.y>=585')
+    move('d','p.x>=818')
+    move('w','p.y<=453')
+    shot('mirante')
+    tap('Mirante');tap('Ver caminhos')
+    shot('rede')
+    tap('Voltar')
+    move('w','p.y<=313')
+    cross('d',1)
+    move('d','p.x>=152')
+    shot('trevo')
+    cross('a',7)
+    move('a','p.x<=552')
+    cross('w',0)
+    move('w','p.y<=467')
+    shot('pousada')
+    tap('Falar • Breno');tap('Receber 2 poções')
+    assert ev('p.mill===2&&p.pots===5')
+    a.reload()
+    a.wait_for_function("last>0&&p.mill===2")
+    tap('Falar • Breno')
+    assert 'Receber 2' not in a.locator('#card').inner_text()
+    assert ev('p.pots===5&&localStorage.elden49')==old and not errors,errors
+    print('OK moinho, mirante, Trevo, recompensa única, migração e recarga offline')
+ finally:print(ev('[p.x,p.y,p.vale.zone,document.querySelector("#use").textContent]'),errors[:2])
