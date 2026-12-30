@@ -1,0 +1,31 @@
+const fs=require("fs"),vm=require("vm"),assert=require("node:assert/strict");
+const state=fs.readFileSync("src/estado.js","utf8").split("let keys")[0];
+const snapshot=fs.readFileSync('src/ponte63.js','utf8').split('function snapshot63')[1].split('function knotReady63')[0];
+const full='function snapshot63'+snapshot+fs.readFileSync("src/travessia61.js","utf8");
+function test(input,expect){
+ const src=JSON.stringify(input),data={elden60:src},vmdata={aid:0,enemies:[],room:null,structuredClone,localStorage:{getItem:key=>data[key]??null,setItem:(k,v)=>{data[k]=v}},say:()=>{}};
+ vm.runInNewContext(state+'\n'+full+'\nthis.read=()=>p;this.write=save;this.dodge=bellDodge61;',vmdata);
+ const p=vmdata.read();
+ assert.deepEqual([p.bell61,p.cargo61],expect);
+ assert.equal(p.guide60,true);
+ assert.ok(vmdata.write());
+ assert.equal(data.elden60,src);
+ assert.equal(JSON.parse(data.elden70).bell61,p.bell61);
+ return vmdata;
+}
+const start={vale:{zone:8},ridge:{wins:0},archive60:3,guide60:true};
+const a=test(start,[0,""]);
+test({...start,ridge:{wins:16}},[1,""]);
+test({...start,bell61:3,cargo61:"ore"},[3,"ore"]);
+test({...start,bell61:3,cargo61:"fish"},[3,"fish"]);
+test({...start,bell61:2,cargo61:"fish"},[2,""]);
+test({...start,bell61:"3",cargo61:"ore"},[0,""]);
+test({...start,bell61:3,cargo61:"?"},[3,""]);
+let writes=0;
+a.localStorage.setItem=()=>{writes++;throw Error()};
+a.dodge();
+assert.equal(a.read().bell61,0);
+a.dodge(true);
+assert.equal(writes,1);
+assert.equal(a.read().bell61,1);
+console.log("OK sete perfis, V60 preservada, quota, vitória sem gravação parcial");

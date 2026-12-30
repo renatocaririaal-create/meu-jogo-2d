@@ -1,0 +1,12 @@
+const vm=require("node:vm"),fs=require("fs"),assert=require("node:assert/strict");
+const read=n=>fs.readFileSync("src/"+n+".js","utf8");
+let depth=0,motifs=0;
+const noop=()=>{},p={vale:{zone:4},x:550,y:299};
+const ctx={p,postNear:noop,dist:(u,v)=>Math.hypot(u.x-v.x,u.y-v.y),g:{save(){depth++},restore(){assert(depth-->0)},scale:noop,rotate:noop,translate:noop,clip:noop},Path2D:class{},waySign:noop,fade:noop,shape(){motifs++},box:noop,ellipse:noop};
+vm.runInNewContext(read("mundo69")+read("bruma").match(/function brumaTarget\(\)[\s\S]*?\n}/)[0]+read("serra").match(/function ridgeNear\(\)[\s\S]*?\n}/)[0],ctx);
+ctx.paintApproach69();ctx.paintHall69();assert.equal(depth,0);assert(motifs>30);
+assert.equal(ctx.brumaTarget(),"Guilda");p.y--;
+assert.equal(ctx.brumaTarget(),"Entrar no castelo");
+p.vale.zone=10;p.x=750;p.y=315;assert.equal(ctx.ridgeNear(),"Arsenal");
+p.y=483;assert.equal(ctx.ridgeNear(),"Sair do castelo");
+console.log("OK",motifs,"traçados, pilha equilibrada e 4 ações");
