@@ -5,7 +5,7 @@ function fitsReward72(balance,amount){
 function grantBram72(a,r){
   if(a!==p.vale||r!==vendors[0]||!atSeller72(r))return false;
   if(a.fair!==2||a.moss!==1)return false;
-  if(!Number.isSafeInteger(a.victories)||a.victories<0||!hasWin(6))return false;
+  if(!Number.isSafeInteger(a.victories)||a.victories<0||a.victories>127||!hasWin(6))return false;
   if(!fitsReward72(p.gold,90)){
     say("Abra espaço para 90 moedas e volte a Bram");
     return false;

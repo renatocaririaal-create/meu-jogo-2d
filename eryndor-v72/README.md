@@ -4,7 +4,7 @@ Saia de Elden ao sul. Na primeira bifurcação das Estradas vire à direita e si
 
 Regresse a Tova pelo Frasco Estelar e procure Bram na entrada da feira. O Ancião alterna raízes no alvo com um abalo em torno do próprio corpo. Receba as 90 moedas de Bram, fale com ele de novo e leve o manifesto para Nilo em Aster. Se já recebeu as moedas em outra versão, basta procurar Bram.
 
-Monte com `python montar.py` e valide com `python montar.py --check`. O jogo lê elden71 sem sobrescrever, grava em elden72 e separa o cache pelo prefixo eryndor-v72- em localhost ou HTTPS. [Relatório](RELATORIO.md).
+Monte com `python montar.py` e valide com `python montar.py --check`. O jogo lê elden71 sem sobrescrever, grava em elden72 e separa o cache pelo prefixo eryndor-v72- em localhost ou HTTPS. [Relatório](RELATORIO.md) e [galeria](provas.html).
 
 ## Histórico
 

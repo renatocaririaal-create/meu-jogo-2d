@@ -190,7 +190,8 @@ function drawVale(){
   const cave=p.vale.zone>1;
   g.save();
   g.fillStyle="#132638";g.fillRect(0,0,vw,vh);
-  g.translate(-clamp((p.vale.zone===5?skyCenter62():p.x)-vw/2,0,Math.max(0,valeLayer.width/2-vw)), -valeCamera60(cave));
+  const left72=clamp((p.vale.zone===5?skyCenter62():p.x)-vw/2,0,Math.max(0,valeLayer.width/2-vw));
+  g.translate(-left72,-valeCamera60(cave));
   g.drawImage(valeLayer,0,0,valeLayer.width/2,560);
   if(cave&&p.vale.zone!==5)shelterDepth60();
   if(!cave){
@@ -198,7 +199,11 @@ function drawVale(){
     drawMarketPeople();
     if(travelingShop())drawTrader(travelingShop());
     if(forestReady)campLight();else tag(campSite,270,"Acampamento",cream);
-    for(const x of [520,1470])tag(x,214,x===520?vaults[0]:vaults[1],cream);
+    // O portal pode sair parcialmente do quadro antes do nome.
+    for(const x of [520,1470]){
+      if(x<left72-26||x>left72+vw+26)continue;
+      tag(clamp(x,left72+37,left72+vw-37),214,x===520?vaults[0]:vaults[1],cream);
+    }
     for(let i=0;i<4;i++){
       const r=resident(i);
       hero(r.x,r.y,["#387e83","#426996","#77467a","#bb5a40"][i],"#814132",r.walk,false);

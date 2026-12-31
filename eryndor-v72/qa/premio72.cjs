@@ -58,3 +58,8 @@ deliver()();assert.match(ctx.msg,/2 poções/);assert.equal(ctx.p.carga72,1);
 ctx.p.pots--;deliver()();assert.equal(ctx.p.pots,max);assert.equal(ctx.p.carga72,2);
 reject(deliver,undefined);
 console.log('OK Bram +90 e Nilo +2, repetição, distância, estado, saldos e limites');
+const invalid=start();
+ctx.p.vale.victories=192;
+invalid();
+assert.equal(ctx.p.gold,10);
+assert.equal(ctx.p.vale.moss,1);

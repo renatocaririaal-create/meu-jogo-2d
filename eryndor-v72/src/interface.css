@@ -663,7 +663,7 @@ article.inventory .bag-controls button {
 @media(orientation:landscape) and (max-width:735px){
  #stats{width:155px;font-size:12px;gap:4px;padding:5px}
  #face{width:32px;height:32px}
- #task{top:0;left:161px;transform:none;min-width:0;width:calc(100% - 279px);font-size:12px;padding:6px}
+ @media(min-width:412px){#task{top:0;left:161px;transform:none;min-width:0;width:calc(100% - 279px);font-size:12px;padding:6px}}
  #task small{letter-spacing:.6px}
  #toast{top:auto;bottom:10%;width:38%}
 }
