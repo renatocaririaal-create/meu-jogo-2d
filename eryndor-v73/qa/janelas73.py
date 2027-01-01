@@ -94,9 +94,15 @@ with sync_playwright() as w:
         move('d','p.x>=410')
         for pattern, key, target in [('e.line','w','p.y<=294'),('!e.line&&!e.repeat62','s','p.y>=371'),('e.repeat62','w','p.y<=300')]:
             wait('()=>{const e=valeFoes[0];return e.wind>0&&'+pattern+'}')
-            check("aviso"+str(ev("valeFoes[0].phase")))
-            hp = ev("p.hp")
-            move(key,target)
+            hp,phase,wind = ev("[p.hp,valeFoes[0].phase,valeFoes[0].wind]")
+            # Comece a esquiva antes de aguardar a captura do quadro.
+            a.keyboard.down(key)
+            try:
+                check("aviso"+str(phase))
+                wait(target)
+            finally:
+                a.keyboard.up(key)
+            print("margem",wind,ev("[valeFoes[0].wind,p.y]"))
             wait('valeFoes[0].wind<=0')
             assert ev('valeFoes[0].openUntil>t') and ev('p.hp') >= hp
         check('brecha')

@@ -20,6 +20,13 @@ for pair in [[('sol','Vila do Sol'),('pergunta','A pista')],[('rota','O sinal'),
  html+='<section>'
  for a,b in pair:photo('janelas73-'+a+'.jpg',b)
  html+='</section>'
+html+="<h2>Correções durante a revisão</h2>"
+for n in ("cedro","brecha"):
+ if not Path("/tmp/proto73-"+n+".jpg").exists():continue
+ html+="<section>"
+ photo("proto73-"+n+".jpg","Primeira integração")
+ photo("janelas73-"+n+".jpg","Após reposicionar")
+ html+="</section>"
 html+='<h2>Estudo das animações</h2>Poses controladas de Vésper e do Eco. As duas linhas superiores são da V0.72 e as inferiores da V0.73.'
 photo('poses73.png','Preparação, impacto, brecha e reação')
 html+='<dialog aria-label="Toque para fechar"><img alt=""></dialog><script>const d=document.querySelector("dialog");for(const el of document.querySelectorAll("figure img")){el.onclick=()=>{d.firstChild.src=el.src;d.firstChild.alt=el.alt;d.showModal()};el.onkeydown=e=>{if(e.key==="Enter")el.click()}}d.onclick=()=>d.close()</script></html>'
