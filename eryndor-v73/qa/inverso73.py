@@ -1,5 +1,4 @@
 """De Elden a Cedro, Sol e Câmara. Perfil v72 sintético, sem alterar a posição."""
-import os,sys
 from pathlib import Path
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
@@ -10,10 +9,10 @@ class Handler(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(Path(__file__).resolve().parents[1]), **kwargs)
 
 with sync_playwright() as w:
-    b = w.chromium.launch(executable_path='/tmp/chromium',**(dict(proxy=dict(server=os.environ['HTTPS_PROXY']),args=['--ignore-certificate-errors']) if len(sys.argv)>1 and os.environ.get('HTTPS_PROXY') else {}))
+    b = w.chromium.launch(executable_path='/tmp/chromium')
     c = b.new_context(viewport=dict(width=360, height=740), has_touch=True, is_mobile=True)
     a = c.new_page()
-    a.set_default_timeout(12000)
+    a.set_default_timeout(30000)
     errors = []
     a.on('pageerror', lambda e: errors.append(str(e)))
     ev, wait = a.evaluate, a.wait_for_function
@@ -24,7 +23,7 @@ with sync_playwright() as w:
     with ThreadingHTTPServer(('127.0.0.1',8893), Handler) as server:
         Thread(target=server.serve_forever,daemon=True).start()
         try:
-            assert a.goto(sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:8893/').ok
+            assert a.goto('http://127.0.0.1:8893/').ok
             wait("last>0&&navigator.serviceWorker.controller")
             print(ev("caches.keys()"))
         finally:

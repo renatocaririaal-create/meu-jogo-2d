@@ -1,2 +1,5 @@
-# V0.73 • Integração em andamento
-Base V0.72 ead1588. Desenvolvimento de Bruma, Vésper, Cedro, Sol e biblioteca do castelo. Falta conferir a animação de Cora em qa/npc73.cjs, encerrar revisões de NPCs, HUD, economia e QA, repetir python montar.py e percursos de qa/janelas73.py e qa/inverso73.py, migrar offline e montar galeria. Não publicar esta montagem.
+# V0.73 • As duas janelas
+
+A montagem 54290c56 passou nos percursos nos dois sentidos, migração, 103 suítes Node e testes geométricos. A revisão 8f55c980 reposiciona a placa de entrada de Cedro e os avisos do Eco. Aguardando repetição dos percursos e galeria.
+
+[Direção](01.md) · [Arte e áudio](02.md) · [Mundo](03.md) · [Combate](04.md) · [NPCs](05.md) · [História](06.md) · [Economia](07.md) · [Interface](08.md) · [Testes](09.md)

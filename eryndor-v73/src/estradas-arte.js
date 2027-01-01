@@ -84,7 +84,7 @@ function drawTravel(X,Y){
   if(!room&&!p.coast&&!p.harbor&&!p.inCave){
     if(!p.vale.zone)waySign(361-X,480-Y,"Rotas ↓");
     if(p.vale.zone===1)waySign(64-clamp(p.x-vw/2,0,3170-vw),324-clamp(p.y-vh*.62,0,560-vh),"← Estradas");
-    if(p.vale.zone===4)waySign(136-clamp(p.x-vw/2,0,1100-vw),399-clamp(p.y-vh*.6,0,920-vh),"← Estradas");
+    if(p.vale.zone===4)waySign(72-clamp(p.x-vw/2,0,1100-vw),399-clamp(p.y-vh*.6,0,920-vh),"← Estradas");
     if(p.vale.zone===6)waySign(954-clamp(p.x-vw/2,0,1100-vw),463-clamp(p.y-vh*.59,0,900-vh),"Estradas →");
   }
   if(crossing){

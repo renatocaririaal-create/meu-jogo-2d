@@ -182,7 +182,9 @@ function vesperArt62(e){
   g.restore();
   const {a,e:left}=g.getTransform(),right=g.canvas.width-left;
   if(Math.min(left,right)>-22*a)g.translate(clamp(0,35-left/a,right/a-35),0);
-  const y=-86;
+  // Quem escapou para o norte pode estar entre o nome e a barra de brecha.
+  const dy=p.y-e.y;
+  const y=Math.abs(p.x-e.x)<60&&dy< -20&&dy> -102 ? 21 : -86;
   tag(0,y,e.name,echo?trim:cream);
   box(-30,y+3,60,6,edge);box(-29,y+4,58*clamp(e.hp/e.max,0,1),4,"#ff7869");
   if(breach){

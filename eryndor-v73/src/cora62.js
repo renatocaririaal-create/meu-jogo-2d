@@ -19,11 +19,12 @@ function coraPose62(s){
 function coraTime62(){
   return matchMedia("(prefers-reduced-motion: reduce)").matches?5:t;
 }
+const estrelasCora62=[[-12,4],[-6,-4],[4,2],[12,-5]];
 function chartCora62(clock){
   box(-17,-10,34,20,ink);
   box(-16,-9,32,18,"#23375a");
   shape("M-12 4L-6 -4L4 2L12 -5",null,"#96eafa",1.2);
-  for(const [x,y] of [[-12,4],[-6,-4],[4,2],[12,-5]]){
+  for(const [x,y] of estrelasCora62){
     glow(x,y,5,"#67eaff80");
     ellipse(x,y,1.8+.4*Math.sin(clock*3+x),1.8,"#fff2a3");
   }
@@ -55,9 +56,11 @@ function drawCora62(){
   }
   if(a.desk&&!greeting){
     if(p.sinal73&&p.star62===2){
-      // Uma estrela por segundo da passagem à mesa.
-      const i=Math.floor(clock%10)-4;
-      g.translate([-12,-6,4,12][i]+a.pen,[4,-4,2,-5][i]);
+      // A pena desacelera sobre cada estrela, no meio de cada segundo.
+      const u=Math.max(0,Math.min(3,clock%10-4.5)),i=Math.min(2,Math.floor(u));
+      const v=u-i,k=v*v*(3-2*v);
+      const [x,y]=estrelasCora62[i],[nx,ny]=estrelasCora62[i+1];
+      g.translate(x+(nx-x)*k,y+(ny-y)*k);
     }else g.translate(7+4*a.pen,0);
     shape("M0 0Q3 -18 15 -20Q14 -8 0 0Z",cream,ink,1);
     shape("M0 0L10 -15",null,"#986334",1);

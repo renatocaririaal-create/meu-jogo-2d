@@ -7572,7 +7572,7 @@ function drawTravel(X,Y){
   if(!room&&!p.coast&&!p.harbor&&!p.inCave){
     if(!p.vale.zone)waySign(361-X,480-Y,"Rotas ↓");
     if(p.vale.zone===1)waySign(64-clamp(p.x-vw/2,0,3170-vw),324-clamp(p.y-vh*.62,0,560-vh),"← Estradas");
-    if(p.vale.zone===4)waySign(136-clamp(p.x-vw/2,0,1100-vw),399-clamp(p.y-vh*.6,0,920-vh),"← Estradas");
+    if(p.vale.zone===4)waySign(72-clamp(p.x-vw/2,0,1100-vw),399-clamp(p.y-vh*.6,0,920-vh),"← Estradas");
     if(p.vale.zone===6)waySign(954-clamp(p.x-vw/2,0,1100-vw),463-clamp(p.y-vh*.59,0,900-vh),"Estradas →");
   }
   if(crossing){
@@ -14977,7 +14977,9 @@ function vesperArt62(e){
   g.restore();
   const {a,e:left}=g.getTransform(),right=g.canvas.width-left;
   if(Math.min(left,right)>-22*a)g.translate(clamp(0,35-left/a,right/a-35),0);
-  const y=-86;
+  // Quem escapou para o norte pode estar entre o nome e a barra de brecha.
+  const dy=p.y-e.y;
+  const y=Math.abs(p.x-e.x)<60&&dy< -20&&dy> -102 ? 21 : -86;
   tag(0,y,e.name,echo?trim:cream);
   box(-30,y+3,60,6,edge);box(-29,y+4,58*clamp(e.hp/e.max,0,1),4,"#ff7869");
   if(breach){
@@ -15374,11 +15376,12 @@ function coraPose62(s){
 function coraTime62(){
   return matchMedia("(prefers-reduced-motion: reduce)").matches?5:t;
 }
+const estrelasCora62=[[-12,4],[-6,-4],[4,2],[12,-5]];
 function chartCora62(clock){
   box(-17,-10,34,20,ink);
   box(-16,-9,32,18,"#23375a");
   shape("M-12 4L-6 -4L4 2L12 -5",null,"#96eafa",1.2);
-  for(const [x,y] of [[-12,4],[-6,-4],[4,2],[12,-5]]){
+  for(const [x,y] of estrelasCora62){
     glow(x,y,5,"#67eaff80");
     ellipse(x,y,1.8+.4*Math.sin(clock*3+x),1.8,"#fff2a3");
   }
@@ -15410,9 +15413,11 @@ function drawCora62(){
   }
   if(a.desk&&!greeting){
     if(p.sinal73&&p.star62===2){
-      // Uma estrela por segundo da passagem à mesa.
-      const i=Math.floor(clock%10)-4;
-      g.translate([-12,-6,4,12][i]+a.pen,[4,-4,2,-5][i]);
+      // A pena desacelera sobre cada estrela, no meio de cada segundo.
+      const u=Math.max(0,Math.min(3,clock%10-4.5)),i=Math.min(2,Math.floor(u));
+      const v=u-i,k=v*v*(3-2*v);
+      const [x,y]=estrelasCora62[i],[nx,ny]=estrelasCora62[i+1];
+      g.translate(x+(nx-x)*k,y+(ny-y)*k);
     }else g.translate(7+4*a.pen,0);
     shape("M0 0Q3 -18 15 -20Q14 -8 0 0Z",cream,ink,1);
     shape("M0 0L10 -15",null,"#986334",1);
